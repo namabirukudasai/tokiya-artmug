@@ -614,7 +614,13 @@
 #tokiya-page [data-tokiya~="pf-more"]:hover{border-color:#ff2e93;color:#ff2e93}
 #tokiya-page [data-tokiya~="pf-thumb"]:focus-visible{outline:2px solid #ff2e93;outline-offset:2px}
 #tokiya-page [data-tokiya~="pf-thumb"][data-tokiya~="playing"]{cursor:default;background:#000}
-#tokiya-page [data-tokiya~="pf-frame"]{position:absolute;inset:0;display:block;width:100%;height:100%;border:0}
+#tokiya-page [data-tokiya~="pf-frame"]{position:absolute;inset:0;display:block;width:100%;height:100%;border:0;pointer-events:none} #tokiya-page [data-tokiya~="pf-yt-ui"]{position:absolute;left:0;right:0;bottom:0;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:22px 10px 10px;background:linear-gradient(to bottom,rgba(10,7,18,0),rgba(10,7,18,.55));opacity:0;transition:opacity .18s ease;pointer-events:none}
+#tokiya-page [data-tokiya~="pf-thumb"][data-tokiya~="playing"]:hover [data-tokiya~="pf-yt-ui"],#tokiya-page [data-tokiya~="pf-thumb"][data-tokiya~="playing"]:focus-within [data-tokiya~="pf-yt-ui"],#tokiya-page [data-tokiya~="pf-thumb"][data-tokiya~="pf-show"] [data-tokiya~="pf-yt-ui"]{opacity:1}
+#tokiya-page [data-tokiya~="pf-yt-btn"]{display:grid;place-items:center;width:34px;height:34px;min-height:34px;padding:0;border:0;border-radius:50%;background:rgba(23,19,33,.72);color:#fff;cursor:pointer;pointer-events:auto;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#tokiya-page [data-tokiya~="pf-yt-btn"]:hover{background:rgba(23,19,33,.9)}
+#tokiya-page [data-tokiya~="pf-yt-btn"]:focus-visible{outline:2px solid #ff2e93;outline-offset:2px}
+#tokiya-page [data-tokiya~="pf-yt-btn"] svg{display:block;width:16px;height:16px;fill:currentColor}
+@media(hover:none){#tokiya-page [data-tokiya~="pf-yt-btn"]{pointer-events:none}#tokiya-page [data-tokiya~="pf-thumb"][data-tokiya~="pf-show"] [data-tokiya~="pf-yt-btn"]{pointer-events:auto}}
 #tokiya-page [data-tokiya~="pf-meta"]{display:flex;align-items:center;gap:8px;margin-top:7px;text-align:left}
 #tokiya-page [data-tokiya~="pf-meta"] [data-tokiya~="pf-name"]{flex:1 1 auto;min-width:0;margin-top:0}
 #tokiya-page [data-tokiya~="pf-cat"]{display:flex;gap:8px;justify-content:center;margin-bottom:22px;text-align:center}
@@ -1684,40 +1690,76 @@ function buildStacks(){
     btn.setAttribute('aria-label',name+' 영상 재생 중');
     btn.removeAttribute('role'); btn.removeAttribute('tabindex');
     var origin=window.location.origin&&window.location.origin!=='null'?'&origin='+encodeURIComponent(window.location.origin):'';
-    btn.innerHTML='<iframe data-tokiya="pf-frame" src="https://www.youtube.com/embed/'+id+'?autoplay=1&rel=0&playsinline=1&enablejsapi=1'+origin+'" title="'+name+' 유튜브 영상" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="unsafe-url"></iframe>';
+    btn.innerHTML='<iframe data-tokiya="pf-frame" src="https://www.youtube.com/embed/'+id+'?autoplay=1&rel=0&playsinline=1&enablejsapi=1&controls=0&fs=0&disablekb=1&iv_load_policy=3&loop=1&playlist='+id+origin+'" title="'+name+' 유튜브 영상" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="unsafe-url"></iframe>'
+      +'<span data-tokiya="pf-yt-ui"><button type="button" data-tokiya="pf-yt-btn pf-yt-toggle" aria-label="'+name+' 일시정지"></button>'
+      +'<button type="button" data-tokiya="pf-yt-btn pf-yt-mute" aria-label="'+name+' 음소거"></button></span>';
     /* 누르자마자 바로 재생: 유튜브 플레이어에 재생 명령을 직접 보내고,
        소리 자동재생이 브라우저에 막혀 재생이 안 되면 음소거로라도 바로 재생한다.
        (재생 버튼을 한 번 더 눌러야 하는 상태 방지) */
     var frame=btn.querySelector('iframe');
-    var playing=false;
+    var playing=false, isPlaying=false, isMuted=false, showTimer=null;
+    var toggleBtn=btn.querySelector('[data-tokiya~="pf-yt-toggle"]');
+    var muteBtn=btn.querySelector('[data-tokiya~="pf-yt-mute"]');
+    var ICON_PAUSE='<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2.5" width="3.4" height="11" rx="1"/><rect x="9.6" y="2.5" width="3.4" height="11" rx="1"/></svg>';
+    var ICON_PLAY='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.8v10.4c0 .8.9 1.3 1.6.9l8-5.2c.6-.4.6-1.4 0-1.8l-8-5.2c-.7-.4-1.6.1-1.6.9z"/></svg>';
+    var ICON_SOUND='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6v4h2.6L9 13.4V2.6L4.6 6H2z"/><path d="M11 5.2a4 4 0 0 1 0 5.6M12.6 3.8a6 6 0 0 1 0 8.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+    var ICON_MUTED='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6v4h2.6L9 13.4V2.6L4.6 6H2z"/><path d="M11 6l4 4m0-4l-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+    function setIcons(){
+      if(toggleBtn){ toggleBtn.innerHTML=isPlaying?ICON_PAUSE:ICON_PLAY; toggleBtn.setAttribute('aria-label',name+(isPlaying?' 일시정지':' 재생')); }
+      if(muteBtn){ muteBtn.innerHTML=isMuted?ICON_MUTED:ICON_SOUND; muteBtn.setAttribute('aria-label',name+(isMuted?' 음소거 해제':' 음소거')); }
+    }
+    function flashUi(){
+      tkAdd(btn,'pf-show');
+      clearTimeout(showTimer);
+      showTimer=setTimeout(function(){ tkRemove(btn,'pf-show'); },1200);
+    }
+    function togglePlay(){
+      if(isPlaying){ ytCmd('pauseVideo'); isPlaying=false; }
+      else{ ytCmd('playVideo'); isPlaying=true; }
+      setIcons(); flashUi();
+    }
+    btn._tkToggle=togglePlay;
+    if(toggleBtn) toggleBtn.addEventListener('click',function(e){ e.stopPropagation(); togglePlay(); });
+    if(muteBtn) muteBtn.addEventListener('click',function(e){
+      e.stopPropagation();
+      isMuted=!isMuted;
+      ytCmd(isMuted?'mute':'unMute');
+      setIcons(); flashUi();
+    });
+    setIcons();
     function ytCmd(func){
       try{ frame.contentWindow.postMessage(JSON.stringify({event:'command',func:func,args:[]}),'https://www.youtube.com'); }catch(e){}
     }
     function onYtMsg(e){
       if(e.origin!=='https://www.youtube.com') return;
+      if(!document.contains(frame)){ window.removeEventListener('message',onYtMsg); return; }
       var d=e.data;
       try{ if(typeof d==='string') d=JSON.parse(d); }catch(err){ return; }
       if(!d) return;
       var st=(d.info&&typeof d.info.playerState==='number')?d.info.playerState:(d.event==='onStateChange'?d.info:null);
-      if(st===1){ playing=true; window.removeEventListener('message',onYtMsg); }
+      if(st===1){ playing=true; isPlaying=true; setIcons(); }
+      else if(st===2||st===0){ isPlaying=false; setIcons(); }
     }
     window.addEventListener('message',onYtMsg);
     frame.addEventListener('load',function(){
       try{ frame.contentWindow.postMessage(JSON.stringify({event:'listening',id:id}),'https://www.youtube.com'); }catch(e){}
       ytCmd('playVideo');
       setTimeout(function(){ if(!playing) ytCmd('playVideo'); },600);
-      setTimeout(function(){ if(!playing){ ytCmd('mute'); ytCmd('playVideo'); } },1400);
-      setTimeout(function(){ window.removeEventListener('message',onYtMsg); },8000);
+      setTimeout(function(){ if(!playing){ isMuted=true; setIcons(); ytCmd('mute'); ytCmd('playVideo'); } },1400);
     });
   }
   gridEl.addEventListener('click',function(e){
     var btn=e.target.closest('[data-pf-id]'); if(!btn) return;
+    if(btn.querySelector('iframe')){ if(btn._tkToggle) btn._tkToggle(); return; }
     play(btn);
   });
   gridEl.addEventListener('keydown',function(e){
     if(e.key!=='Enter'&&e.key!==' ') return;
     var btn=e.target.closest('[data-pf-id]'); if(!btn) return;
-    e.preventDefault(); play(btn);
+    if(e.target.closest('[data-tokiya~="pf-yt-btn"]')) return;
+    e.preventDefault();
+    if(btn.querySelector('iframe')){ if(btn._tkToggle) btn._tkToggle(); return; }
+    play(btn);
   });
   function render(){
     var items=PF[cur].items;
