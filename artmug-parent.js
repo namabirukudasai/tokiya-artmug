@@ -65,6 +65,7 @@
     "#profile .face a{display:block !important;width:fit-content !important;margin:0 auto !important}",
     "#profile>.after>div{display:inline-flex !important;align-items:center !important;justify-content:center !important;gap:6px !important;flex:0 1 auto !important;float:none !important;clear:none !important;width:auto !important;max-width:100% !important;height:36px !important;margin:0 !important;padding:0 16px !important;background:#fff !important;border:var(--tk-border) !important;border-radius:var(--tk-pill) !important;text-align:center !important;box-sizing:border-box !important;line-height:1 !important;font-family:var(--tk-font-display) !important;letter-spacing:var(--tk-ls-display) !important;font-size:var(--tk-fs-small) !important;min-height:36px !important;white-space:nowrap !important;overflow:visible !important}",
     "#profile>.after>div:first-child{background:#fff0f4 !important}",
+    "#profile>.after>div:last-child{display:none !important}",
     "#profile>.after b{display:inline-flex !important;align-items:center !important;justify-content:center !important;min-width:22px !important;padding:1px 7px !important;background:var(--tk-grad) !important;color:#fff !important;border-radius:var(--tk-pill) !important;line-height:var(--tk-lh-single) !important;font-family:var(--tk-font-display) !important;letter-spacing:var(--tk-ls-display) !important;font-size:var(--tk-fs-small) !important}",
     "#profile>.clear{display:none !important}",
     /* 3. 상세 옵션 */
