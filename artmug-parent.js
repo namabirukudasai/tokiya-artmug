@@ -546,6 +546,12 @@
     "#cont_qna td.qcontent .date{flex:0 0 110px !important;width:110px !important;margin-left:auto !important;align-self:center !important;text-align:right !important;float:none !important;position:static !important}",
     "#cont_qna tbody tr:hover td.qcontent,#cont_qna tbody tr:hover td.qcontent *{background:#fff0f4 !important}",
     "#cont_qna tbody tr:has(>.line_bottom):hover td,#cont_qna tbody tr:has(>.line_bottom):hover td *{background:transparent !important}"
+    ,
+    "/* 프로필 간격 축소 + 연락처 아이콘 복구 */",
+    "#profile>center,#profile center{margin:14px 0 0 !important}",
+    "#profile>.after,#profile .after{margin:8px 0 0 !important}",
+    "#profile>.contact{margin:12px 0 0 !important}",
+    "#profile .contact i,#profile .contact .fa{font-family:FontAwesome !important;font-style:normal !important;font-weight:normal !important;display:inline-block !important;visibility:visible !important;opacity:1 !important;color:#ff2e93 !important;margin-right:6px !important}"
 
   ].join("\n");
   try{
