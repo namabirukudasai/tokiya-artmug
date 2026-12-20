@@ -570,6 +570,9 @@
     "#profile .contact ul,#profile .contact a{color:#f3eaf6 !important}",
     "#profile .contact>ul:first-child{color:#ff8fab !important}",
     "#profile .icon_wish img{filter:none !important}"
+    ,
+    "/* 상단바 프리즘 패턴 (눕힌 버전, 가독성 유지) */",
+    "#topUtil{background-color:#171321 !important;background-image:radial-gradient(circle at 12% 50%,rgba(147,197,253,.34) 0 18px,transparent 19px),radial-gradient(circle at 34% 20%,rgba(255,143,171,.26) 0 14px,transparent 15px),radial-gradient(circle at 58% 80%,rgba(165,243,252,.28) 0 20px,transparent 21px),radial-gradient(circle at 82% 30%,rgba(196,181,253,.30) 0 16px,transparent 17px),conic-gradient(from 45deg at 22% 60%,rgba(147,197,253,.22) 0 25%,transparent 25% 50%,rgba(255,143,171,.18) 50% 75%,transparent 75%),conic-gradient(from 45deg at 70% 40%,rgba(165,243,252,.20) 0 25%,transparent 25% 50%,rgba(196,181,253,.20) 50% 75%,transparent 75%),linear-gradient(150deg,#171321,#2a1420) !important;background-size:260px 64px,320px 64px,300px 64px,340px 64px,180px 64px,220px 64px,100% 100% !important;background-repeat:repeat-x !important;box-shadow:none !important}"
 
   ].join("\n");
   try{
