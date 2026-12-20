@@ -651,6 +651,18 @@
     "html body div#cont_qna th.listTh .tk-th-row>span:first-child:not(.tk-th-mid),html body div#cont_qna th.listTh .tk-th-row>span:last-child:not(.tk-th-mid){display:none !important}",
     "html body div#cont_qna th.listTh .tk-th-mid{display:block !important;flex:none !important;margin:0 auto !important;text-align:center !important}"
 
+
+    ,
+    "/* 간격 정정: 문의 덩어리-후기 덩어리 사이만 넓게, 내부 정상 */",
+    "html body div#cont_qna{margin-top:56px !important;margin-bottom:48px !important;padding-top:0 !important;padding-bottom:0 !important}",
+    "html body div#cont_after{margin-top:48px !important;margin-bottom:56px !important;padding-top:0 !important;padding-bottom:0 !important}",
+    "html body div#cont_qna .s_title,html body div#cont_after .s_title{margin:0 0 20px !important}",
+    "html body div#cont_qna .blank,html body div#cont_after .blank,html body div#cont_after .blank:first-of-type{height:14px !important}",
+    "html body div#cont_qna table,html body div#cont_after table{margin-top:14px !important;margin-bottom:0 !important}",
+    "html body div#cont_qna td,html body div#cont_after td{padding-top:16px !important;padding-bottom:16px !important}",
+    "html body div#cont_qna td.qcontent{padding:16px 18px !important}",
+    "html body div#paging2,html body div#paging3{margin:20px 0 0 !important}"
+
   ].join("\n");
   try{
     var st=document.getElementById('tokiya-artmug-theme');
