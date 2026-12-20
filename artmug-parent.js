@@ -632,7 +632,13 @@
     "html body div#topUtil .menuTop{display:inline-flex !important;align-items:center !important;justify-content:center !important;box-sizing:border-box !important;min-height:40px !important;height:40px !important;margin:12px 3px 0 !important;padding:10px 16px !important;background:transparent !important;background-color:transparent !important;background-image:none !important;color:#fff !important;border:none !important;border-radius:999px !important;box-shadow:none !important;font-family:'Pretendard Variable',Pretendard,-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif !important;font-size:12px !important;font-weight:700 !important;letter-spacing:-.04em !important;line-height:1 !important;white-space:nowrap !important;transition:color .3s,background .3s !important}",
     "html body div#topUtil .menuTop p,html body div#topUtil .menuTop span,html body div#topUtil .menuTop a{background:transparent !important;background-color:transparent !important;background-image:none !important;color:#fff !important;font-family:'Pretendard Variable',Pretendard,-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif !important;font-size:12px !important;font-weight:700 !important;letter-spacing:-.04em !important;line-height:1 !important;margin:0 !important;padding:0 !important}",
     "html body div#topUtil .menuTop:hover,html body div#topUtil .menuTop:focus-within{background:linear-gradient(90deg,#ff7a59,#ff2e93) !important;background-color:#ff2e93 !important;background-image:linear-gradient(90deg,#ff7a59,#ff2e93) !important;color:#fff !important;border-radius:999px !important}",
-    "html body div#topUtil .menuTop:hover p,html body div#topUtil .menuTop:hover span,html body div#topUtil .menuTop:hover a{color:#fff !important;background:transparent !important}"
+    "html body div#topUtil .menuTop:hover p,html body div#topUtil .menuTop:hover span,html body div#topUtil .menuTop:hover a{color:#fff !important;background:transparent !important}",
+    "/* 카테고리 드롭다운 호버 브리지: 알약 아래 빈 간격에서도 호버 유지 */",
+    "html body div#topUtil .menuTop{position:relative !important;overflow:visible !important}",
+    "html body div#topUtil .menuTop::after{content:'' !important;position:absolute !important;left:-6px !important;right:-6px !important;top:100% !important;height:20px !important;background:transparent !important;pointer-events:auto !important;z-index:60 !important}",
+    "html body div#topUtil .menuTop_s{overflow:visible !important;margin-top:0 !important;z-index:70 !important}",
+    "html body div#topUtil .menuTop_s::before{content:'' !important;position:absolute !important;left:0 !important;right:0 !important;top:-20px !important;height:20px !important;background:transparent !important;pointer-events:auto !important}",
+    "html body div#topUtil .menuTop_s a{display:block !important;padding:8px 14px !important;cursor:pointer !important;pointer-events:auto !important}"
 
 
     ,
@@ -800,7 +806,22 @@
       }
     });
   }
-  function run(){ fixPaging('paging2'); fixPaging('paging3'); fixTags(); fixBadge(); fixText(); }
+  function fixDropdown(){
+    Array.prototype.forEach.call(document.querySelectorAll('#topUtil .menuTop'),function(menu){
+      if(menu.dataset.tkDrop) return;
+      var sub=menu.querySelector('.menuTop_s');
+      if(!sub && menu.nextElementSibling && /(^|\s)menuTop_s(\s|$)/.test(menu.nextElementSibling.className||'')) sub=menu.nextElementSibling;
+      if(!sub && menu.parentElement){ var cand=menu.parentElement.querySelectorAll(':scope > .menuTop_s'); if(cand.length===1) sub=cand[0]; }
+      if(!sub) return;
+      menu.dataset.tkDrop='1';
+      var timer=null;
+      function show(){ if(timer){clearTimeout(timer);timer=null;} sub.style.setProperty('display','block','important'); sub.style.setProperty('visibility','visible','important'); sub.style.setProperty('opacity','1','important'); sub.style.setProperty('pointer-events','auto','important'); }
+      function hideLater(){ if(timer) clearTimeout(timer); timer=setTimeout(function(){ if(!menu.matches(':hover') && !sub.matches(':hover')) sub.style.removeProperty('display'); },350); }
+      menu.addEventListener('mouseenter',show); sub.addEventListener('mouseenter',show);
+      menu.addEventListener('mouseleave',hideLater); sub.addEventListener('mouseleave',hideLater);
+    });
+  }
+  function run(){ fixPaging('paging2'); fixPaging('paging3'); fixTags(); fixBadge(); fixText(); fixDropdown(); }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',run); else run();
   [300,1000,2500,5000].forEach(function(ms){ setTimeout(run,ms); });
   /* 옵저버 제거: fixText/fixPaging이 관찰 대상 DOM을 수정해 무한 루프 발생 */
