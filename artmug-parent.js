@@ -57,6 +57,27 @@
       : 'https://artmug.kr/index.php?channel=qna_write&number=18486';
   }
 
+  /* 갤러리 열 때 본문(iframe) 하단이 화면 안에 들어와 있으면(더보기 전처럼
+     본문이 짧을 때) 모달이 보이는 구간 높이에 갇혀 하단이 잘리고 비율이
+     눌린다. 더보기 후처럼 전체 높이로 보이도록, 잠금 전에 부모 페이지를
+     위로 올려 본문 하단을 화면 하단에 맞춘다. 닫으면 원래 위치로 되돌린다. */
+  var savedScrollY = null;
+  function scrollInstant(y){
+    try{ window.scrollTo({top:y, behavior:'instant'}); }
+    catch(e){ window.scrollTo(0, y); }
+  }
+  function alignFrameBottom(f){
+    if(!f) return;
+    var r = f.getBoundingClientRect();
+    var vv = window.visualViewport;
+    var visibleTop = vv ? vv.offsetTop : 0;
+    var visibleBottom = vv ? vv.offsetTop + vv.height
+      : (window.innerHeight || document.documentElement.clientHeight);
+    if(r.height > visibleBottom - visibleTop && r.top < visibleTop && r.bottom < visibleBottom - 1){
+      savedScrollY = window.scrollY || window.pageYOffset || 0;
+      scrollInstant(savedScrollY + (r.bottom - visibleBottom));
+    }
+  }
   var ticking = false;
   function schedule(){
     if(ticking) return;
@@ -74,7 +95,12 @@
       var y = f.getBoundingClientRect().top + (window.scrollY || window.pageYOffset || 0) + (+d.top || 0);
       window.scrollTo({top:y, behavior:'smooth'});
     }else if(d.type === 'tokiya:modal'){
+      if(d.open) alignFrameBottom(f);
       document.documentElement.style.overflow = d.open ? 'hidden' : '';
+      if(!d.open && savedScrollY !== null){
+        scrollInstant(savedScrollY);
+        savedScrollY = null;
+      }
       schedule();
       /* 모달이 열리며 모바일 툴바가 접히면 보이는 높이가 바뀌므로 다시 보낸다 */
       if(d.open){ setTimeout(schedule, 120); setTimeout(schedule, 400); }
