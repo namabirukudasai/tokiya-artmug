@@ -292,6 +292,16 @@
     "html body #wrapBody #gotoTop{bottom:72px !important;right:16px !important;z-index:50 !important}",
     "html body #wrapBody #footer .copyr{margin:8px 0 0 !important;padding:0 !important;line-height:1.4 !important}",
     "html body #wrapBody #footer{padding-bottom:12px !important;margin-top:0 !important}"
+,
+    "html body #wrapBody #topUtil{height:64px !important;min-height:64px !important;max-height:64px !important}",
+    "html body #wrapBody #topUtil .right:has(>ul>.cnt_bbs){position:relative !important}",
+    "html body #wrapBody #topUtil .right>ul:has(>.cnt_bbs){position:absolute !important;top:9px !important;left:calc(100% - 18px) !important;margin:0 !important;padding:0 !important;pointer-events:none !important;z-index:5 !important}",
+    "html body #wrapBody #profile{display:flex !important;flex-direction:column !important;align-items:center !important;text-align:center !important}",
+    "html body #wrapBody #profile>center,html body #wrapBody #profile center{display:flex !important;justify-content:center !important;align-items:center !important;width:100% !important;margin:14px 0 0 !important;padding:0 !important;box-sizing:border-box !important}",
+    "html body #wrapBody #profile #receive_Y{width:168px !important;min-width:168px !important;max-width:168px !important;flex:0 0 168px !important;margin:0 auto !important}",
+    "html body #wrapBody #profile>.after,html body #wrapBody #profile .after{display:flex !important;flex-direction:row !important;flex-wrap:wrap !important;justify-content:center !important;align-items:center !important;width:100% !important;max-width:100% !important;margin:8px 0 0 !important;padding:0 16px !important;box-sizing:border-box !important;gap:6px !important;text-align:center !important}",
+    "html body #wrapBody #profile .after>div{width:168px !important;min-width:168px !important;max-width:168px !important;flex:0 0 168px !important;margin:0 auto !important}",
+    "html body #wrapBody #profile .after>div:last-child{display:none !important}"
   ].join("\n");
   try{
     var st=document.getElementById('tokiya-artmug-theme');
@@ -357,7 +367,7 @@
   function forceStyles(){
     document.querySelectorAll('#profile .round_face').forEach(function(el){ setImp(el,'width','72px'); setImp(el,'height','72px'); setImp(el,'background-size','cover'); });
     document.querySelectorAll('#goodsInfo .head,#goodsOrder .head').forEach(function(el){ setImp(el,'width','calc(100% - 16px)'); setImp(el,'max-width','calc(100% - 16px)'); setImp(el,'margin','8px 8px 0'); setImp(el,'box-sizing','border-box'); setImp(el,'display','flex'); setImp(el,'align-items','center'); setImp(el,'justify-content','center'); });
-    document.querySelectorAll('#receive_Y,#profile .after>div').forEach(function(el){ if(el.parentNode&&el.parentNode.classList&&el.parentNode.classList.contains('after')&&el===el.parentNode.lastElementChild) return; setImp(el,'min-width','168px'); setImp(el,'height','34px'); setImp(el,'min-height','34px'); setImp(el,'padding','0 18px'); setImp(el,'font-size','13px'); setImp(el,'display','inline-flex'); setImp(el,'align-items','center'); setImp(el,'justify-content','center'); setImp(el,'box-sizing','border-box'); });
+    document.querySelectorAll('#receive_Y,#profile .after>div').forEach(function(el){ if(el.parentNode&&el.parentNode.classList&&el.parentNode.classList.contains('after')&&el===el.parentNode.lastElementChild) return; setImp(el,'width','168px'); setImp(el,'min-width','168px'); setImp(el,'max-width','168px'); setImp(el,'flex','0 0 168px'); setImp(el,'margin','0 auto'); setImp(el,'height','34px'); setImp(el,'min-height','34px'); setImp(el,'padding','0 18px'); setImp(el,'font-size','13px'); setImp(el,'display','inline-flex'); setImp(el,'align-items','center'); setImp(el,'justify-content','center'); setImp(el,'box-sizing','border-box'); });
     document.querySelectorAll('#paging2 a,#paging3 a,#paging2 b,#paging3 b,#paging2 span,#paging3 span,#paging2 em,#paging3 em,#paging2 strong,#paging3 strong').forEach(function(el){ if(el.querySelector&&el.querySelector('a')) return; setImp(el,'border-radius','999px'); });
     document.querySelectorAll('#cont_after tbody tr').forEach(function(el){ setImp(el,'height','auto'); });
     document.querySelectorAll('#cont_qna th,#cont_after th').forEach(function(el){ setImp(el,'height','48px'); setImp(el,'vertical-align','middle'); setImp(el,'padding-top','0'); setImp(el,'padding-bottom','0'); });
