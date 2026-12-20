@@ -157,7 +157,26 @@
     "#paging2,#paging3{text-align:center !important}",
     "#profile .contact a:hover{color:#ff2e93 !important}",
     "#goodsOrder .opBox ul{border:1.5px solid var(--tk-line) !important;border-radius:10px !important;box-shadow:var(--tk-shadow-dark) !important;overflow:hidden !important;padding:6px !important;box-sizing:border-box !important}",
-    "#goodsOrder .opBox li{padding:8px 12px !important;border-radius:8px !important;text-align:left !important}"
+    "#goodsOrder .opBox li{padding:8px 12px !important;border-radius:8px !important;text-align:left !important}",
+    "#profile,#goodsInfo,#goodsOrder{width:100% !important;max-width:100% !important}",
+    "#profile .face{display:block !important;width:100% !important;margin:0 !important;padding:0 !important;text-align:center !important}",
+    "#profile .face a{display:block !important;width:fit-content !important;margin:0 auto !important}",
+    "#profile .round_face{display:block !important;width:110px !important;height:110px !important;margin:0 auto !important;padding:0 !important;border-radius:50% !important;overflow:hidden !important}",
+    "#profile center{display:block !important;width:100% !important;clear:both !important;margin:16px 0 0 !important;padding:0 !important;text-align:center !important}",
+    "#receive_Y{display:inline-flex !important;width:auto !important;min-width:168px !important}",
+    "#profile .after{display:block !important;width:100% !important;clear:both !important;margin:16px 0 0 !important;padding:0 !important;text-align:center !important}",
+    "#profile .after>div{display:block !important;float:none !important;clear:both !important;width:fit-content !important;max-width:100% !important;margin:0 auto 8px !important;padding:0 !important;background:transparent !important;text-align:center !important}",
+    "#profile .after>div:first-child{padding:5px 18px !important;background:#fff0f4 !important;border-radius:999px !important}",
+    "#profile .after>div:last-child{margin-bottom:0 !important;padding:0 !important;background:transparent !important;border-radius:0 !important}",
+    "#goodsInfo .left_right_dl{padding:10px 0 !important}",
+    "#goodsOrder #optionDiv .clearfix{padding:5px 0 !important}",
+    "#goodsOrder li.cf{padding:10px 0 0 !important}",
+    "#goodsOrder #optionResult{padding:0 !important}",
+    "#goodsOrder .orderline{margin:16px 0 0 !important}",
+    "#payment{padding:14px 0 0 !important}",
+    "#goodsOrder .goodsText{flex:1 1 auto !important;min-width:0 !important}",
+    "#goodsOrder .opBox{width:100% !important;max-width:100% !important}",
+    "#payment .btn_qna,#payment .btn_order{width:100% !important;max-width:100% !important;box-sizing:border-box !important}"
 
   ].join("\n");
   try{
