@@ -896,3 +896,53 @@
   window.addEventListener('load', show);
   [300,1000,2500,5000].forEach(function(ms){ setTimeout(show, ms); });
 })();
+
+/* 모바일 대응: 휴대폰에서 PC 페이지(/index.php)로 열리면 아트머그 모바일
+   페이지(/m/...)로 보낸다. 테마 CSS에 미디어쿼리가 없어 PC 레이아웃이
+   그대로 축소돼 보이던 문제 방지. 서버가 PC로 되돌리면(PC버전 쿠키 등)
+   무한 리다이렉트를 막고 반응형 레이아웃으로 강제한다. */
+(function(){
+  'use strict';
+  try{
+    var path = location.pathname || '';
+    var isMobilePath = /^\/m(\/|$)/.test(path);
+    var ua = navigator.userAgent || '';
+    var isPhone = /Android.*Mobile|iPhone|iPod|Windows Phone/i.test(ua) ||
+      ((navigator.maxTouchPoints || 0) > 0 && Math.min(screen.width || 9999, screen.height || 9999) < 768);
+    function responsive(){
+      if(!document.querySelector('meta[name="viewport"]')){
+        var m = document.createElement('meta');
+        m.name = 'viewport';
+        m.content = 'width=device-width, initial-scale=1';
+        (document.head || document.documentElement).appendChild(m);
+      }
+      if(document.getElementById('tk-mobile-css')) return;
+      var st = document.createElement('style');
+      st.id = 'tk-mobile-css';
+      st.textContent = [
+        '@media (max-width:820px){',
+        'html,body{width:100% !important;max-width:100% !important;overflow-x:hidden !important}',
+        '#wrapBody,.siteWidth,.subContent{width:100% !important;max-width:100% !important;box-sizing:border-box !important}',
+        '.siteWidth,.subContent{padding-left:12px !important;padding-right:12px !important}',
+        '#goods_head{display:block !important;width:100% !important;max-width:100% !important}',
+        '#big_img,#rightInfo{float:none !important;width:100% !important;max-width:100% !important;margin:0 0 16px !important;box-sizing:border-box !important}',
+        '#big_img img{width:100% !important;height:auto !important}',
+        '#profile,#goodsInfo,#goodsOrder{margin-right:0 !important}',
+        '#topUtil .menuTop{display:none !important}',
+        'img{max-width:100% !important}',
+        'table{width:100% !important;max-width:100% !important}',
+        '#tokiya-frame{width:100% !important;max-width:100% !important}',
+        '}'
+      ].join('\n');
+      (document.head || document.documentElement).appendChild(st);
+    }
+    if(isMobilePath){ responsive(); return; }
+    if(!isPhone) return;
+    var key = 'tk-m-redirect:' + path + location.search;
+    var tried = false;
+    try{ tried = !!sessionStorage.getItem(key); }catch(e){}
+    if(tried){ responsive(); return; }
+    try{ sessionStorage.setItem(key, '1'); }catch(e){}
+    location.replace('/m' + path + location.search + location.hash);
+  }catch(e){}
+})();
