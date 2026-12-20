@@ -1168,7 +1168,11 @@
 })();
 
 /* TOKIYA iframe 연동: 높이 자동 조절, 부모 화면 위치 전달, 앵커 스크롤, 모달 스크롤 잠금.
-   하단바 도킹은 부모가 보내는 뷰포트 위치로 자식이 계산하므로 이 연동이 없으면 도킹이 깨진다. */
+   하단바는 iframe 자식이 아니라 부모 페이지에 직접 position:fixed로 고정한다.
+   자식이 postMessage로 받은 스크롤 위치를 따라 배치하면 메시지 전달이 한 프레임씩
+   늦어 스크롤과 어긋나며 뚝뚝 끊긴다. 부모 고정 바는 브라우저가 스크롤과 같은
+   프레임에 합성하므로 끊김이 없다. 도킹(본문 끝에서 함께 올라감)과 스크롤 스파이만
+   부모 스크롤 핸들러(rAF)에서 transform으로 처리한다. */
 (function(){
   'use strict';
   var ORIGIN = 'https://namabirukudasai.github.io';
@@ -1183,11 +1187,112 @@
       height: window.innerHeight || document.documentElement.clientHeight
     }, ORIGIN);
   }
+
+  /* ----- 부모 고정 하단바 ----- */
+  var NAV = [['schedule','작업일정'],['notice','공지사항'],['quote','견적확인'],['inquiry','문의양식'],['portfolio','포트폴리오']];
+  var bar = null, pill = null, barLinks = [], sectionTops = null, topOffset = 0;
+  var modalOpen = false, lockUntil = 0, spyArmed = false, initialTop = null, activeLink = null;
+  var BAR_CSS = [
+    '#tk-parent-bar{position:fixed !important;left:18px !important;right:18px !important;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),0px)) !important;max-width:680px !important;margin:0 auto !important;padding:6px !important;background:#111 !important;color:#fff !important;border:none !important;border-radius:999px !important;box-shadow:0 6px 14px rgba(23,19,33,.28) !important;display:grid !important;grid-template-columns:repeat(5,minmax(0,1fr)) clamp(38px,11vw,44px) !important;text-align:center !important;font-family:\'Pretendard Variable\',Pretendard,-apple-system,\'Apple SD Gothic Neo\',\'Noto Sans KR\',sans-serif !important;font-size:clamp(9px,2.6vw,12px) !important;font-weight:700 !important;letter-spacing:-.04em !important;line-height:1.4 !important;z-index:99990 !important;box-sizing:border-box !important;-webkit-tap-highlight-color:transparent;animation:tkBarFade .6s ease-out .4s backwards}',
+    '@keyframes tkBarFade{from{opacity:0}to{opacity:1}}',
+    '#tk-parent-bar a{color:#fff !important;text-decoration:none !important;padding:10px 2px !important;border-radius:999px !important;display:flex !important;align-items:center !important;justify-content:center !important;min-height:40px !important;position:relative !important;z-index:1 !important;white-space:nowrap !important;box-sizing:border-box !important;transition:color .3s,background .3s !important}',
+    '#tk-parent-bar .tk-bar-top{background:rgba(255,255,255,.08) !important;line-height:1 !important;padding:0 !important;align-self:center !important;min-height:38px !important;height:38px !important}',
+    '#tk-parent-bar .tk-bar-top:hover{background:rgba(255,255,255,.16) !important}',
+    '#tk-parent-bar .tk-bar-arrow{color:#ff8fab !important;font-size:16px !important;line-height:1 !important;font-weight:800 !important}',
+    '#tk-parent-bar .tk-bar-pill{position:absolute !important;top:6px !important;left:0 !important;height:calc(100% - 12px) !important;border-radius:999px !important;background:linear-gradient(90deg,#ff7a59,#ff2e93) !important;z-index:0 !important;pointer-events:none !important;transition:transform .5s cubic-bezier(.65,0,.25,1.15),width .5s cubic-bezier(.65,0,.25,1.15) !important}',
+    '@media(max-width:360px){#tk-parent-bar{left:16px !important;right:16px !important;grid-template-columns:repeat(5,minmax(0,1fr)) 38px !important;font-size:9.5px !important}}',
+    '@media(max-width:340px){#tk-parent-bar{grid-template-columns:repeat(5,minmax(0,1fr)) 36px !important;font-size:8.8px !important}#tk-parent-bar .tk-bar-top{min-height:36px !important;height:36px !important}}',
+    '@media(prefers-reduced-motion:reduce){#tk-parent-bar{animation:none !important}#tk-parent-bar .tk-bar-pill{transition:none !important}}'
+  ].join('\n');
+  function movePill(link, instant){
+    if(!link || !pill) return;
+    activeLink = link;
+    if(instant) pill.style.transition = 'none';
+    pill.style.width = link.offsetWidth + 'px';
+    pill.style.transform = 'translateX(' + link.offsetLeft + 'px)';
+    if(instant) requestAnimationFrame(function(){ pill.style.transition = ''; });
+  }
+  function frameDocTop(){
+    var f = frame();
+    return f ? f.getBoundingClientRect().top + (window.scrollY || window.pageYOffset || 0) : 0;
+  }
+  function ensureBar(){
+    if(bar || !frame() || !document.body) return;
+    var css = document.getElementById('tk-parent-bar-style');
+    if(!css){
+      css = document.createElement('style');
+      css.id = 'tk-parent-bar-style';
+      css.textContent = BAR_CSS;
+      (document.head || document.documentElement).appendChild(css);
+    }
+    bar = document.createElement('nav');
+    bar.id = 'tk-parent-bar';
+    pill = document.createElement('span');
+    pill.className = 'tk-bar-pill';
+    pill.setAttribute('aria-hidden', 'true');
+    bar.appendChild(pill);
+    NAV.forEach(function(item, idx){
+      var a = document.createElement('a');
+      a.href = '#' + item[0];
+      a.textContent = item[1];
+      a.addEventListener('click', function(e){
+        e.preventDefault();
+        spyArmed = true;
+        lockUntil = Date.now() + 1200;
+        movePill(a);
+        var top = sectionTops && isFinite(sectionTops[idx]) ? sectionTops[idx] : 0;
+        window.scrollTo({top: Math.max(0, frameDocTop() + top - 24), behavior:'smooth'});
+        a.blur();
+      });
+      bar.appendChild(a);
+      barLinks.push(a);
+    });
+    var topBtn = document.createElement('a');
+    topBtn.className = 'tk-bar-top';
+    topBtn.href = '#top';
+    topBtn.setAttribute('aria-label', '맨 위로');
+    topBtn.innerHTML = '<span class="tk-bar-arrow" aria-hidden="true">\u2191</span>';
+    topBtn.addEventListener('click', function(e){
+      e.preventDefault();
+      window.scrollTo({top: Math.max(0, frameDocTop() + topOffset - 24), behavior:'smooth'});
+      topBtn.blur();
+    });
+    bar.appendChild(topBtn);
+    document.body.appendChild(bar);
+    movePill(barLinks[0], true); /* 기본 활성: 작업일정 */
+    updateBar();
+  }
+  function updateBar(){
+    if(!bar) return;
+    var f = frame();
+    if(!f) return;
+    var r = f.getBoundingClientRect();
+    var vh = window.innerHeight || document.documentElement.clientHeight;
+    /* 도킹: iframe 끝이 화면 아래쪽보다 위로 올라오면 그만큼 바를 올려
+       본문 끝 위치에 머문 채 페이지와 함께 올라가게 한다(문의 영역 안 가림). */
+    var shift = Math.min(0, r.bottom - vh);
+    bar.style.transform = shift < 0 ? 'translate3d(0,' + shift.toFixed(2) + 'px,0)' : '';
+    /* 본문이 아직 화면에 닿지 않았거나 갤러리 모달이 열렸으면 숨긴다 */
+    bar.style.visibility = (modalOpen || r.top > vh - 88) ? 'hidden' : '';
+    /* 스크롤 스파이. 첫 실제 스크롤 전에는 작업일정 고정 */
+    var viewTop = -r.top;
+    if(initialTop === null) initialTop = viewTop;
+    if(Math.abs(viewTop - initialTop) > 4) spyArmed = true;
+    if(spyArmed && Date.now() >= lockUntil && sectionTops){
+      var line = viewTop + vh * 0.4;
+      var active = null;
+      barLinks.forEach(function(a, idx){
+        if(sectionTops[idx] <= line) active = a;
+      });
+      if(active && active !== activeLink) movePill(active);
+    }
+  }
+
   var ticking = false;
   function schedule(){
     if(ticking) return;
     ticking = true;
-    requestAnimationFrame(function(){ ticking = false; sendViewport(); });
+    requestAnimationFrame(function(){ ticking = false; sendViewport(); updateBar(); });
   }
   window.addEventListener('message', function(e){
     if(e.origin !== ORIGIN) return;
@@ -1195,23 +1300,36 @@
     var f = frame();
     if(d.type === 'tokiya:height' && f && +d.height > 0){
       f.style.height = Math.ceil(+d.height) + 'px';
+      ensureBar();
+      schedule();
+    }else if(d.type === 'tokiya:sections' && Array.isArray(d.tops)){
+      sectionTops = d.tops.map(function(v){ return +v; });
+      topOffset = +d.top || 0;
+      ensureBar();
       schedule();
     }else if(d.type === 'tokiya:scrollTo' && f){
       var y = f.getBoundingClientRect().top + (window.scrollY || window.pageYOffset || 0) + (+d.top || 0);
       window.scrollTo({top:y, behavior:'smooth'});
     }else if(d.type === 'tokiya:modal'){
+      modalOpen = !!d.open;
       document.documentElement.style.overflow = d.open ? 'hidden' : '';
+      schedule();
     }else if(d.type === 'tokiya:ready'){
       var fb = document.getElementById('tokiya-fallback');
       if(fb) fb.style.display = 'none';
+      ensureBar();
       schedule();
     }
   });
-  /* 스크롤 전송은 rAF로 프레임당 1회만 합친다. 이벤트마다 즉시 postMessage하면
-     메시지가 쌓여 자식 배치가 몰아서 처리되며 하단바가 뚝뚝 끊긴다(최근 회귀 원인). */
   window.addEventListener('scroll', schedule, {passive:true});
-  window.addEventListener('resize', schedule);
-  window.addEventListener('load', schedule);
+  window.addEventListener('resize', function(){
+    schedule();
+    if(activeLink) movePill(activeLink, true);
+  });
+  window.addEventListener('load', function(){ ensureBar(); schedule(); });
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ ensureBar(); schedule(); });
+  [300,1000,2500].forEach(function(ms){ setTimeout(function(){ ensureBar(); schedule(); }, ms); });
+  ensureBar();
   schedule();
 })();
 
