@@ -901,28 +901,79 @@
     var isPhone = /Android.*Mobile|iPhone|iPod|Windows Phone/i.test(ua) ||
       ((navigator.maxTouchPoints || 0) > 0 && Math.min(screen.width || 9999, screen.height || 9999) < 768);
     function responsive(){
-      if(!document.querySelector('meta[name="viewport"]')){
-        var m = document.createElement('meta');
-        m.name = 'viewport';
-        m.content = 'width=device-width, initial-scale=1';
-        (document.head || document.documentElement).appendChild(m);
+      var vm = document.querySelector('meta[name="viewport"]');
+      if(!vm){
+        vm = document.createElement('meta');
+        vm.name = 'viewport';
+        (document.head || document.documentElement).appendChild(vm);
       }
+      if(!/width\s*=\s*device-width/.test(vm.content || '')) vm.content = 'width=device-width, initial-scale=1';
       if(document.getElementById('tk-mobile-css')) return;
       var st = document.createElement('style');
       st.id = 'tk-mobile-css';
       st.textContent = [
         '@media (max-width:820px){',
         'html,body{width:100% !important;max-width:100% !important;overflow-x:hidden !important}',
-        '#wrapBody,.siteWidth,.subContent{width:100% !important;max-width:100% !important;box-sizing:border-box !important}',
-        '.siteWidth,.subContent{padding-left:12px !important;padding-right:12px !important}',
-        '#goods_head{display:block !important;width:100% !important;max-width:100% !important}',
-        '#big_img,#rightInfo{float:none !important;width:100% !important;max-width:100% !important;margin:0 0 16px !important;box-sizing:border-box !important}',
-        '#big_img img{width:100% !important;height:auto !important}',
-        '#profile,#goodsInfo,#goodsOrder{margin-right:0 !important}',
-        '#topUtil .menuTop{display:none !important}',
-        'img{max-width:100% !important}',
-        'table{width:100% !important;max-width:100% !important}',
-        '#tokiya-frame{width:100% !important;max-width:100% !important}',
+        'html body #wrapBody *,html body #topUtil *,html body #cont_qna *,html body #cont_after *,html body #footer *{box-sizing:border-box !important}',
+        'html body #wrapBody,html body .siteWidth,html body .subContent{width:100% !important;max-width:100% !important;box-sizing:border-box !important}',
+        'html body .siteWidth,html body .subContent{padding-left:12px !important;padding-right:12px !important}',
+        'html body #wrapBody>.siteWidth{padding-top:20px !important;padding-bottom:20px !important}',
+        'html body img,html body iframe,html body video{max-width:100% !important}',
+        'html body input,html body select,html body textarea{font-size:16px !important}',
+        'html body #topUtil{min-height:52px !important}',
+        'html body #topUtil .siteWidth{display:flex !important;align-items:center !important;justify-content:space-between !important;gap:8px !important;min-height:52px !important;padding:6px 12px !important}',
+        'html body #topUtil .menuTop{display:none !important}',
+        'html body #logo{float:none !important;flex:none !important}',
+        'html body #logo a{margin:0 !important}',
+        'html body #logo img{width:32px !important;height:32px !important;max-width:32px !important;max-height:32px !important}',
+        'html body #topUtil .right{display:flex !important;align-items:center !important;gap:6px !important;float:none !important;margin-left:auto !important}',
+        'html body #topUtil .right>a:has(>#topbtn1){height:34px !important;min-height:34px !important;max-height:34px !important;margin:0 !important}',
+        'html body #topbtn1,html body #topbtn2{height:34px !important;min-height:34px !important;max-height:34px !important;margin:0 !important;padding:0 12px !important;font-size:13px !important;white-space:nowrap !important}',
+        'html body #topbtn1 p,html body #topbtn2 p{font-size:13px !important}',
+        'html body #goods_head{display:block !important;width:100% !important;max-width:100% !important}',
+        'html body #goods_head .goods_title{font-size:22px !important;line-height:1.3 !important;word-break:keep-all !important}',
+        'html body #goods_head .making,html body #goods_head .goods_num{font-size:12px !important}',
+        'html body #big_img,html body #rightInfo{float:none !important;width:100% !important;max-width:100% !important;margin:0 0 14px !important;box-sizing:border-box !important}',
+        'html body #big_img img{width:100% !important;height:auto !important}',
+        'html body #profile{width:100% !important;max-width:100% !important;margin:0 0 14px !important;padding:24px 16px 20px !important;border-radius:14px !important}',
+        'html body #profile .round_face{width:88px !important;height:88px !important}',
+        'html body #profile>.brief{padding:0 !important;font-size:13px !important;line-height:1.75 !important}',
+        'html body #receive_Y{min-width:0 !important;height:36px !important;min-height:36px !important;padding:0 18px !important;font-size:13px !important}',
+        'html body #profile>.after,html body #profile .after{flex-wrap:wrap !important;gap:8px !important;margin:10px 0 0 !important}',
+        'html body #profile .after>div{flex:1 1 40% !important;height:38px !important;min-height:38px !important;padding:0 8px !important;font-size:12.5px !important;white-space:nowrap !important}',
+        'html body #profile>.contact{margin:16px 0 0 !important;padding:16px 12px !important;font-size:13px !important;line-height:1.7 !important}',
+        'html body #goodsInfo,html body #goodsOrder{width:100% !important;max-width:100% !important;margin:0 0 14px !important;border-radius:14px !important}',
+        'html body #goodsOrder{padding-bottom:24px !important}',
+        'html body #goodsInfo .head,html body #goodsOrder .head{width:calc(100% - 16px) !important;max-width:calc(100% - 16px) !important;height:44px !important;min-height:44px !important;margin:8px 8px 0 !important;padding:0 14px !important;font-size:15px !important;border-radius:12px !important}',
+        'html body #goodsInfo>ul.cf{padding:16px !important}',
+        'html body #goodsInfo .left_right_dl{min-height:0 !important;padding:8px 0 !important;gap:10px !important;font-size:13px !important;line-height:1.5 !important}',
+        'html body #goodsOrder #optionDiv{gap:18px !important;padding:20px 16px 0 !important}',
+        'html body #goodsOrder .opBox>div:first-of-type{min-height:44px !important;padding:6px 0 6px 14px !important}',
+        'html body #goodsOrder .opBox>div:nth-child(3)>div,html body #goodsOrder .opBox li{padding:10px 14px !important;font-size:13px !important}',
+        'html body #goodsOrder li.cf{grid-template-columns:minmax(0,1fr) auto !important;gap:8px !important;margin:20px 0 0 !important;padding:0 16px !important}',
+        'html body #goodsOrder input.add_price{width:100% !important;height:44px !important;min-height:44px !important;max-height:44px !important;padding:0 12px !important;font-size:16px !important}',
+        'html body #goodsOrder .addBtn{height:44px !important;min-height:44px !important;max-height:44px !important;min-width:64px !important;padding:0 14px !important;font-size:13px !important}',
+        'html body #goodsOrder #optionResult{padding:0 16px !important}',
+        'html body #payment{padding:20px 16px 0 !important}',
+        'html body #payment .btn_qna,html body #payment .btn_order{height:52px !important;min-height:52px !important;max-height:52px !important;padding:0 10px !important;font-size:14px !important}',
+        'html body #custom_code,html body #detailViews{width:100% !important;max-width:100% !important;overflow-x:clip !important}',
+        'html body #tokiya-frame{width:100% !important;max-width:100% !important}',
+        'html body #detailViews>ul.tcenter:not(.fsize12){padding:20px 12px 14px !important;word-spacing:.35em !important;font-size:13px !important}',
+        'html body #detailViews>ul.caution{padding:0 8px !important;font-size:13px !important}',
+        'html body #cont_qna,html body #cont_after{width:100% !important;max-width:100% !important}',
+        'html body #cont_qna .s_title,html body #cont_after .s_title{font-size:22px !important}',
+        'html body #cont_qna table,html body #cont_after table{width:100% !important;max-width:100% !important;table-layout:fixed !important}',
+        'html body #cont_qna th,html body #cont_after th{height:44px !important;min-height:44px !important;padding:0 10px !important;font-size:13px !important}',
+        'html body #cont_qna td,html body #cont_after td{padding:12px 10px !important;font-size:13px !important;line-height:1.5 !important;word-break:break-word !important;overflow-wrap:anywhere !important}',
+        'html body div#cont_qna td.qcontent{display:grid !important;grid-template-columns:minmax(0,1fr) auto !important;grid-template-areas:\'name date\' \'title title\' !important;gap:4px 10px !important;padding:12px 10px !important}',
+        'html body #cont_qna td.qcontent .name{grid-area:name !important;flex:none !important;width:auto !important;min-width:0 !important;text-align:left !important;white-space:normal !important}',
+        'html body #cont_qna td.qcontent .title{grid-area:title !important;flex:none !important;min-width:0 !important;text-align:left !important;white-space:normal !important;word-break:break-word !important}',
+        'html body #cont_qna td.qcontent .date{grid-area:date !important;flex:none !important;width:auto !important;min-width:0 !important;margin-left:0 !important;text-align:right !important;white-space:nowrap !important}',
+        'html body #paging2,html body #paging3{display:flex !important;flex-wrap:wrap !important;justify-content:center !important;gap:4px !important;width:100% !important}',
+        'html body #paging2 .tk-page,html body #paging3 .tk-page{width:34px !important;min-width:34px !important;max-width:34px !important;height:34px !important;min-height:34px !important;max-height:34px !important;font-size:13px !important}',
+        'html body #footer{width:100% !important;max-width:100% !important;box-sizing:border-box !important}',
+        'html body #footer .siteWidth{padding-left:12px !important;padding-right:12px !important}',
+        'html body #footer #copyText{font-size:12px !important;line-height:1.7 !important;word-break:keep-all !important}',
         '}'
       ].join('\n');
       (document.head || document.documentElement).appendChild(st);
