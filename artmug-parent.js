@@ -652,7 +652,12 @@
     "html body div#cont_qna table,html body div#cont_after table{margin-top:14px !important;margin-bottom:0 !important}",
     "html body div#cont_qna td,html body div#cont_after td{padding-top:16px !important;padding-bottom:16px !important}",
     "html body div#cont_qna td.qcontent{padding:16px 18px !important}",
-    "html body div#paging2,html body div#paging3{margin:20px 0 0 !important}"
+    "html body div#paging2,html body div#paging3{margin:20px 0 0 !important}",
+    "html body div#topUtil .right>a:has(>#topbtn1){height:40px !important;min-height:40px !important;max-height:40px !important;margin:12px 3px 0 !important}",
+    "html body div#topUtil #topbtn1,html body div#topUtil #topbtn2{height:40px !important;min-height:40px !important;max-height:40px !important;margin:12px 3px 0 !important;padding:10px 16px !important;font-family:'Pretendard Variable',Pretendard,-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif !important;font-size:12px !important;font-weight:700 !important;letter-spacing:-.04em !important;line-height:1 !important;white-space:nowrap !important}",
+    "html body div#topUtil #topbtn1{margin:0 !important}",
+    "html body div#topUtil #topbtn1 p,html body div#topUtil #topbtn2 p,html body div#topUtil #topbtn1 span,html body div#topUtil #topbtn2 span{font-family:'Pretendard Variable',Pretendard,-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif !important;font-size:12px !important;font-weight:700 !important;letter-spacing:-.04em !important;line-height:1 !important}"
+
 
   ].join("\n");
   try{
@@ -928,8 +933,8 @@
         'html body #logo img{width:32px !important;height:32px !important;max-width:32px !important;max-height:32px !important}',
         'html body #topUtil .right{display:flex !important;align-items:center !important;gap:6px !important;float:none !important;margin-left:auto !important}',
         'html body #topUtil .right>a:has(>#topbtn1){height:34px !important;min-height:34px !important;max-height:34px !important;margin:0 !important}',
-        'html body #topbtn1,html body #topbtn2{height:34px !important;min-height:34px !important;max-height:34px !important;margin:0 !important;padding:0 12px !important;font-size:13px !important;white-space:nowrap !important}',
-        'html body #topbtn1 p,html body #topbtn2 p{font-size:13px !important}',
+        'html body #topbtn1,html body #topbtn2{height:34px !important;min-height:34px !important;max-height:34px !important;margin:0 !important;padding:0 12px !important;font-size:12px !important;font-weight:700 !important;letter-spacing:-.04em !important;white-space:nowrap !important}',
+        'html body #topbtn1 p,html body #topbtn2 p{font-size:12px !important;font-weight:700 !important;letter-spacing:-.04em !important}',
         'html body #goods_head{display:block !important;width:100% !important;max-width:100% !important}',
         'html body #goods_head .goods_title{font-size:22px !important;line-height:1.3 !important;word-break:keep-all !important}',
         'html body #goods_head .making,html body #goods_head .goods_num{font-size:12px !important}',
