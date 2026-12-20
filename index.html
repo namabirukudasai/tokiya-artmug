@@ -395,12 +395,13 @@
   bottom:calc(18px + max(env(safe-area-inset-bottom,0px),0px));
   background:#111;color:#fff;border-radius:999px;padding:6px;
   display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) clamp(38px,11vw,44px);
+  grid-template-rows:40px;align-items:center;overflow:hidden;white-space:nowrap;
   text-align:center;font-size:clamp(9px,2.6vw,12px);font-weight:700;letter-spacing:-.04em;
   max-width:680px;margin:0 auto;box-shadow:0 6px 14px rgba(23,19,33,.28);z-index:10;will-change:transform;transition:none
 }
 #tokiya-page[data-tokiya~="js-anim"] [data-tokiya~="bottom-bar"]{animation:barIn .6s ease-out .4s backwards}
 @keyframes barIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-#tokiya-page [data-tokiya~="bottom-bar"] a{color:#fff;text-decoration:none;padding:10px 2px;border-radius:999px;display:flex;align-items:center;justify-content:center;min-height:40px;position:relative;z-index:1;white-space:nowrap;transition:color .3s,background .3s}
+#tokiya-page [data-tokiya~="bottom-bar"] a{color:#fff;text-decoration:none;padding:0 2px;border-radius:999px;display:flex;align-items:center;justify-content:center;height:40px;min-height:40px;min-width:0;overflow:hidden;line-height:1;position:relative;z-index:1;white-space:nowrap;transition:color .3s,background .3s}
 /* 양끝 칸은 옅은 바탕을 깔아 메뉴 칸과 구분한다 */
 #tokiya-page [data-tokiya~="bottom-bar"] [data-tokiya~="bar-logo"], #tokiya-page [data-tokiya~="bottom-bar"] [data-tokiya~="bar-top"]{background:rgba(255,255,255,.08)}
 #tokiya-page [data-tokiya~="bottom-bar"] [data-tokiya~="bar-logo"]:hover, #tokiya-page [data-tokiya~="bottom-bar"] [data-tokiya~="bar-top"]:hover{background:rgba(255,255,255,.16)}
@@ -623,7 +624,7 @@
 #tokiya-page [data-tokiya~="pf-modal"][data-tokiya~="open"]{display:flex}
 #tokiya-page:has([data-tokiya~="pf-modal"][data-tokiya~="open"]) [data-tokiya~="bottom-bar"]{visibility:hidden}
 #tokiya-page [data-tokiya~="pf-modal-bg"]{position:absolute;inset:0;background:rgba(10,7,18,.97);backdrop-filter:blur(4px)}
-#tokiya-page [data-tokiya~="pf-modal-box"]{position:relative;z-index:1;width:min(960px,100%);max-width:960px;margin:0 auto;max-height:calc(92vh - 40px);overflow:auto;scrollbar-width:none;-ms-overflow-style:none;background:#fff;border:1.5px solid #e6dfe8;border-radius:14px;box-shadow:0 10px 24px rgba(23,19,33,.28);padding:20px;box-sizing:border-box;text-align:left;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+#tokiya-page [data-tokiya~="pf-modal-box"]{position:relative;z-index:1;width:min(960px,100%);max-width:960px;margin:0 auto;max-height:calc(88vh - 40px);overflow:auto;scroll-padding-bottom:24px;scrollbar-width:none;-ms-overflow-style:none;background:#fff;border:1.5px solid #e6dfe8;border-radius:14px;box-shadow:0 10px 24px rgba(23,19,33,.28);padding:20px;box-sizing:border-box;text-align:left;box-shadow:0 24px 60px rgba(0,0,0,.35)}
 #tokiya-page [data-tokiya~="pf-modal-box"]::-webkit-scrollbar{display:none}
 #tokiya-page [data-tokiya~="pf-modal-head"]{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:14px}
 #tokiya-page [data-tokiya~="pf-modal-title"]{flex:1 1 auto;min-width:0;font-size:20px;font-weight:800;color:#171321;line-height:1.35}
@@ -1843,7 +1844,7 @@ function buildStacks(){
 html.tk-embedded,html.tk-embedded body{margin:0;padding:0;background:#fdfbff;overflow:hidden}
 html.tk-embedded #tokiya-page [data-tokiya~="bottom-bar"]{position:absolute;top:0;bottom:auto;animation:none !important;will-change:transform;transition:none !important}
 html.tk-embedded #tokiya-page [data-tokiya~="pf-modal"]{position:absolute;inset:auto;left:0;right:0}
-html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-box"]{max-height:calc(var(--tk-vh,800px) * .92 - 40px)}
+html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-box"]{max-height:calc(var(--tk-vh,800px) * .88 - 40px);margin:auto}
 html.tk-embedded.tk-modal-open #tokiya-page [data-tokiya~="bottom-bar"]{visibility:hidden !important}
 html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:calc(var(--tk-vh,800px) * .68)}
 </style>
@@ -1939,8 +1940,9 @@ html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:c
       /* 모바일 브라우저 툴바가 접히고 펴지며 실제 보이는 높이가 달라져도
          상하단에 밝은 틈이 생기지 않게, 화면 위아래로 넉넉히 확장해 덮는다.
          대칭 확장이라 박스는 화면 중앙 그대로 유지된다. */
-      var over = Math.max(240, Math.round(view.height * 0.3));
-      modal.style.top = Math.round(view.top - over) + 'px';
+      var over = window.innerWidth >= 900 ? 40 : Math.max(240, Math.round(view.height * 0.3));
+      var modalBase = modal.offsetParent ? offsetTop(modal.offsetParent) : 0;
+      modal.style.top = Math.round(view.top - over - modalBase) + 'px';
       modal.style.height = Math.round(view.height + over * 2) + 'px';
     }
     /* 문의 요약 따라오기 (PC): 오프셋은 refreshCache에서 캐시한 값만 사용 */

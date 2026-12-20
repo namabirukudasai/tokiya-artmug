@@ -30,16 +30,17 @@
     }
   }
   grantAutoplay();
+  var lastTop = null, lastHeight = null;
   function sendViewport(){
     var f = frame();
     if(!f || !f.contentWindow) return;
     var r = f.getBoundingClientRect();
     var vv = window.visualViewport;
-    f.contentWindow.postMessage({
-      type:'tokiya:viewport',
-      top: -r.top + (vv ? vv.offsetTop : 0),
-      height: (vv && vv.height) || window.innerHeight || document.documentElement.clientHeight
-    }, ORIGIN);
+    var top = -r.top + (vv ? vv.offsetTop : 0);
+    var height = (vv && vv.height) || window.innerHeight || document.documentElement.clientHeight;
+    if(top === lastTop && height === lastHeight) return;
+    lastTop = top; lastHeight = height;
+    f.contentWindow.postMessage({type:'tokiya:viewport', top:top, height:height}, ORIGIN);
   }
 
   /* 아트머그 문의창 열기: 문의 작성 페이지로 이동한다.
@@ -80,10 +81,12 @@
       schedule();
     }
   });
-  window.addEventListener('scroll', schedule, {passive:true});
+  /* 스크롤은 rAF를 거치지 않고 즉시 보낸다. 부모 rAF + 자식 rAF로 두 프레임
+     늦던 하단바 배치를 한 프레임으로 줄인다 (자식이 프레임당 1회로 합친다). */
+  window.addEventListener('scroll', sendViewport, {passive:true});
   if(window.visualViewport){
     window.visualViewport.addEventListener('resize', schedule);
-    window.visualViewport.addEventListener('scroll', schedule);
+    window.visualViewport.addEventListener('scroll', sendViewport);
   }
   window.addEventListener('resize', schedule);
   window.addEventListener('load', schedule);
@@ -119,10 +122,30 @@
       }
     }catch(e){}
   }
-  show();
-  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show);
-  window.addEventListener('load', show);
-  [300,1000,2500,5000].forEach(function(ms){ setTimeout(show, ms); });
+  /* 본문 iframe 밖에 남은 옛 하단바 복제본이 맨 하단에 두 줄 텍스트로
+     보이지 않게 제거한다. 실제 하단바는 iframe 안에만 있다. */
+  function removeStrayBar(){
+    try{
+      if(!document.getElementById('tokiya-frame')) return;
+      var stray = document.querySelectorAll('#bottomBar, [data-tokiya~="bottom-bar"]');
+      Array.prototype.forEach.call(stray, function(el){
+        if(el.id !== 'tokiya-frame') el.style.setProperty('display','none','important');
+      });
+      var links = document.querySelectorAll('a[href="#schedule"]');
+      Array.prototype.forEach.call(links, function(a){
+        if((a.textContent || '').trim() !== '작업일정') return;
+        var box = a.parentElement;
+        if(box && /공지사항/.test(box.textContent || '') && /포트폴리오/.test(box.textContent || '')){
+          box.style.setProperty('display','none','important');
+        }
+      });
+    }catch(e){}
+  }
+  function showAll(){ show(); removeStrayBar(); }
+  showAll();
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showAll);
+  window.addEventListener('load', showAll);
+  [300,1000,2500,5000].forEach(function(ms){ setTimeout(showAll, ms); });
 })();
 
 /* 모바일 이동: 휴대폰에서 PC 페이지(/index.php)로 열리면 아트머그 원래
