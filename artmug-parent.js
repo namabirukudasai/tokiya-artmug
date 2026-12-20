@@ -439,7 +439,29 @@
     "#goodsOrder .opBox>div:nth-child(2){border-radius:0 12px 12px 0 !important;overflow:hidden !important}",
     "#goodsOrder .opBox>div:first-of-type *,#goodsOrder .opBox>div:nth-child(2) *{border:none !important;outline:none !important;box-shadow:none !important;background:transparent !important;background-image:none !important}",
     "#goodsOrder .opBox>div:nth-child(3){left:-2px !important;right:-2px !important;overflow:hidden !important;background-clip:padding-box !important}",
-    "#goodsOrder .opBox>div:nth-child(3)>div,#goodsOrder .opBox li{border:none !important;outline:none !important;box-shadow:none !important;margin:0 !important;box-sizing:border-box !important}"
+    "#goodsOrder .opBox>div:nth-child(3)>div,#goodsOrder .opBox li{border:none !important;outline:none !important;box-shadow:none !important;margin:0 !important;box-sizing:border-box !important}",
+    "/* 검수 수정 2 */",
+    "#cont_qna th.listTh .tk-th-row,#cont_qna td.qcontent{grid-template-columns:150px minmax(0,1fr) 110px !important;gap:18px !important}",
+    "#cont_qna td.qcontent .name,#cont_qna td.qcontent .title,#cont_qna td.qcontent .date{white-space:nowrap !important;word-break:keep-all !important;overflow:visible !important;writing-mode:horizontal-tb !important}",
+    "#cont_qna td.qcontent .title a,#cont_qna td.qcontent .title dl{white-space:nowrap !important;word-break:keep-all !important}",
+    "#cont_qna tbody tr,#cont_qna td.qcontent{height:auto !important;min-height:0 !important;max-height:none !important}",
+    "#cont_qna td.qcontent{padding:10px 18px !important;line-height:1.4 !important}",
+    "#footer,#footer #copyArea,#footer #copyText{height:auto !important;min-height:0 !important;max-height:none !important;position:static !important;overflow:visible !important}",
+    "#footer #copyText li{display:block !important;height:auto !important;min-height:0 !important;line-height:1.8 !important;margin:0 0 6px !important;padding:0 !important;float:none !important;clear:both !important;position:static !important;overflow:visible !important}",
+    "#footer #copyText li>div,#footer #copyText .left{display:inline-block !important;float:none !important;position:static !important;height:auto !important;line-height:1.8 !important;vertical-align:top !important}",
+    "#goodsOrder input.add_price{font-size:12.5px !important;letter-spacing:-.03em !important;padding:0 12px !important;text-overflow:clip !important}",
+    "#goodsOrder input.add_price::placeholder{font-size:12.5px !important;letter-spacing:-.03em !important;opacity:.75 !important}",
+    "#goodsOrder{padding-bottom:42px !important}",
+    "#payment{padding-bottom:6px !important}",
+    "#paging2 .tk-page.tk-arrow img,#paging3 .tk-page.tk-arrow img{display:none !important}",
+    "#paging2 .tk-page.tk-arrow::after,#paging3 .tk-page.tk-arrow::after{display:block !important;font-size:20px !important;line-height:1 !important;color:inherit !important;font-weight:700 !important}",
+    "#paging2 .tk-page.tk-arrow[data-tk-dir='prev']::after,#paging3 .tk-page.tk-arrow[data-tk-dir='prev']::after{content:'‹' !important}",
+    "#paging2 .tk-page.tk-arrow[data-tk-dir='next']::after,#paging3 .tk-page.tk-arrow[data-tk-dir='next']::after{content:'›' !important}",
+    "#cont_after table{width:100% !important;max-width:100% !important;overflow:visible !important;border-collapse:separate !important;border-spacing:0 !important}",
+    "#cont_after thead tr{background:#171321 !important}",
+    "#cont_after th:nth-child(6){display:table-cell !important;width:20px !important;min-width:20px !important;max-width:20px !important;padding:0 !important;background:#171321 !important;border:none !important}",
+    "#cont_after td:nth-child(6){display:table-cell !important;width:20px !important;min-width:20px !important;max-width:20px !important;padding:0 !important;border:none !important}",
+    "#cont_after col:last-child{display:table-column !important;width:20px !important}"
 
 
   ].join("\n");
@@ -495,7 +517,7 @@
       }
       el.classList.add('tk-page');
       var isArrow=/^[<>\u2039\u203a\u3008\u3009\u25c0\u25b6\u2190\u2192]+$/.test(t)||(!!(el.querySelector&&el.querySelector('img'))&&!/^\d+$/.test(t));
-      if(isArrow) el.classList.add('tk-arrow');
+      if(isArrow){ el.classList.add('tk-arrow'); var firstNum=visible.filter(function(v){return /^\d+$/.test(norm(v));})[0]; el.dataset.tkDir=(firstNum&&visible.indexOf(el)<visible.indexOf(firstNum))?'prev':'next'; }
       var disabled=hasToken(el,['pn_page_none','disabled'])||!!(el.querySelector&&el.querySelector('.pn_page_none'));
       if(disabled||(isArrow&&!clickable(el))) el.classList.add('tk-disabled');
       var current=hasToken(el,['on','current','active'])||el.tagName==='B'||el.tagName==='STRONG'||!!(el.querySelector&&el.querySelector('.on,.current,.active,b,strong'))||(/^\d+$/.test(t)&&!clickable(el));
@@ -534,7 +556,7 @@
     var q=document.querySelector('#payment .btn_qna');
     if(q) q.innerHTML=q.innerHTML.replace(/답변(?=<|\d)/g,'답변 ').replace(/답변\s+(<font[^>]*>)\s*(\d+)\s*%\s*(<\/font>)/g,'답변 $1$2%$3').replace(/답변\s+(\d+)\s*%/g,'답변 $1%');
     var qth=document.querySelector('#cont_qna th.listTh');
-    if(qth&&!qth.dataset.tkTh){ qth.dataset.tkTh='1'; qth.innerHTML='<div class="tk-th-row"><span>문의 내용</span><span class="tk-th-mid">작성자</span><span>작성일</span></div>'; }
+    if(qth&&!qth.dataset.tkTh){ qth.dataset.tkTh='1'; qth.innerHTML='<div class="tk-th-row"><span>작성자</span><span class="tk-th-mid">문의 내용</span><span>작성일</span></div>'; }
     var ap=document.querySelector('#cont_qna .answer_per');
     if(ap) ap.innerHTML=ap.innerHTML.replace(/(\d+)\s+%/g,'$1%');
     Array.prototype.forEach.call(document.querySelectorAll('#detailViews>ul.caution'),function(ul){
