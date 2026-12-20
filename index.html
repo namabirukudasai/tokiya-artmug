@@ -1677,7 +1677,31 @@ function buildStacks(){
     btn.setAttribute('aria-label',name+' 영상 재생 중');
     btn.removeAttribute('role'); btn.removeAttribute('tabindex');
     var origin=window.location.origin&&window.location.origin!=='null'?'&origin='+encodeURIComponent(window.location.origin):'';
-    btn.innerHTML='<iframe data-tokiya="pf-frame" src="https://www.youtube.com/embed/'+id+'?autoplay=1&rel=0&playsinline=1'+origin+'" title="'+name+' 유튜브 영상" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="unsafe-url"></iframe>';
+    btn.innerHTML='<iframe data-tokiya="pf-frame" src="https://www.youtube.com/embed/'+id+'?autoplay=1&rel=0&playsinline=1&enablejsapi=1'+origin+'" title="'+name+' 유튜브 영상" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="unsafe-url"></iframe>';
+    /* 누르자마자 바로 재생: 유튜브 플레이어에 재생 명령을 직접 보내고,
+       소리 자동재생이 브라우저에 막혀 재생이 안 되면 음소거로라도 바로 재생한다.
+       (재생 버튼을 한 번 더 눌러야 하는 상태 방지) */
+    var frame=btn.querySelector('iframe');
+    var playing=false;
+    function ytCmd(func){
+      try{ frame.contentWindow.postMessage(JSON.stringify({event:'command',func:func,args:[]}),'https://www.youtube.com'); }catch(e){}
+    }
+    function onYtMsg(e){
+      if(e.origin!=='https://www.youtube.com') return;
+      var d=e.data;
+      try{ if(typeof d==='string') d=JSON.parse(d); }catch(err){ return; }
+      if(!d) return;
+      var st=(d.info&&typeof d.info.playerState==='number')?d.info.playerState:(d.event==='onStateChange'?d.info:null);
+      if(st===1){ playing=true; window.removeEventListener('message',onYtMsg); }
+    }
+    window.addEventListener('message',onYtMsg);
+    frame.addEventListener('load',function(){
+      try{ frame.contentWindow.postMessage(JSON.stringify({event:'listening',id:id}),'https://www.youtube.com'); }catch(e){}
+      ytCmd('playVideo');
+      setTimeout(function(){ if(!playing) ytCmd('playVideo'); },600);
+      setTimeout(function(){ if(!playing){ ytCmd('mute'); ytCmd('playVideo'); } },1400);
+      setTimeout(function(){ window.removeEventListener('message',onYtMsg); },8000);
+    });
   }
   gridEl.addEventListener('click',function(e){
     var btn=e.target.closest('[data-pf-id]'); if(!btn) return;

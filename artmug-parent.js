@@ -14,6 +14,24 @@
   'use strict';
   var ORIGIN = 'https://namabirukudasai.github.io';
   function frame(){ return document.getElementById('tokiya-frame'); }
+  /* 애니 영상 자동재생 권한: 본문 iframe에 autoplay 권한이 없으면 안쪽 유튜브가
+     재생 버튼을 한 번 더 눌러야 재생된다. 로더가 iframe 주소를 넣기 전에
+     이 스크립트가 먼저 실행되므로, 여기서 권한을 붙여두면 바로 재생된다.
+     이미 주소가 들어간 뒤라면 권한 적용을 위해 한 번만 다시 불러온다. */
+  function grantAutoplay(){
+    var f = frame();
+    if(!f) return;
+    var allow = f.getAttribute('allow') || '';
+    if(/(^|;)\s*autoplay\b/.test(allow)) return;
+    f.setAttribute('allow', (allow ? allow + '; ' : '') + 'autoplay; encrypted-media; picture-in-picture; fullscreen');
+    f.setAttribute('allowfullscreen', '');
+    if(f.src){
+      var src = f.src;
+      f.src = 'about:blank';
+      setTimeout(function(){ f.src = src; }, 0);
+    }
+  }
+  grantAutoplay();
   function sendViewport(){
     var f = frame();
     if(!f || !f.contentWindow) return;
@@ -56,6 +74,7 @@
     return f ? f.getBoundingClientRect().top + (window.scrollY || window.pageYOffset || 0) : 0;
   }
   function ensureBar(){
+    grantAutoplay();
     if(bar || !frame() || !document.body) return;
     var css = document.getElementById('tk-parent-bar-style');
     if(!css){
