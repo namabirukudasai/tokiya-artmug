@@ -83,6 +83,60 @@
   }
   var parentBar = null, parentPill = null, parentLinks = [], parentActive = 'schedule';
   var modalOpen = false, lastBarShift = null, lastBarVis = null, lastBarDisplay = null;
+  /* 부모 바 스타일은 전부 인라인으로 붙인다. 아트머그 모바일 페이지에서는
+     스크립트로 만든 <style> 요소가 적용되지 않아(고정 위치/배경/열 구성이
+     통째로 빠짐) 바가 본문 끝에 배경 없는 세로 텍스트 목록으로 보였다.
+     인라인 스타일은 그 환경에서도 적용되므로 스타일 요소에 의존하지 않는다. */
+  function setImp(el, prop, val){ el.style.setProperty(prop, val, 'important'); }
+  function applyParentBarStyles(){
+    if(!parentBar) return;
+    var b = parentBar;
+    setImp(b,'position','fixed'); setImp(b,'left','16px'); setImp(b,'right','16px');
+    setImp(b,'bottom','calc(18px + max(env(safe-area-inset-bottom,0px),0px))');
+    setImp(b,'background','#111'); setImp(b,'color','#fff');
+    setImp(b,'border-radius','999px'); setImp(b,'padding','5px');
+    setImp(b,'grid-template-columns','repeat(5,minmax(0,1fr)) 38px');
+    setImp(b,'grid-template-rows','40px'); setImp(b,'align-items','center');
+    setImp(b,'overflow','hidden'); setImp(b,'white-space','nowrap');
+    setImp(b,'text-align','center');
+    setImp(b,'font-size',(window.innerWidth || 9999) <= 380 ? '10px' : '10.5px');
+    setImp(b,'font-weight','700'); setImp(b,'letter-spacing','-.06em');
+    setImp(b,'font-family','Pretendard,-apple-system,BlinkMacSystemFont,"Malgun Gothic",sans-serif');
+    setImp(b,'max-width','680px'); setImp(b,'margin','0 auto');
+    setImp(b,'box-shadow','0 6px 14px rgba(23,19,33,.28)');
+    setImp(b,'z-index','2147483647'); setImp(b,'box-sizing','border-box');
+    parentLinks.forEach(function(a){
+      setImp(a,'color','#fff'); setImp(a,'text-decoration','none');
+      setImp(a,'padding','0'); setImp(a,'border-radius','999px');
+      setImp(a,'display','flex'); setImp(a,'align-items','center');
+      setImp(a,'justify-content','center'); setImp(a,'height','40px');
+      setImp(a,'min-height','40px'); setImp(a,'min-width','0');
+      setImp(a,'overflow','hidden'); setImp(a,'line-height','1');
+      setImp(a,'position','relative'); setImp(a,'z-index','1');
+      setImp(a,'white-space','nowrap'); setImp(a,'box-sizing','border-box');
+      a.style.setProperty('-webkit-tap-highlight-color','transparent');
+      if(a.hasAttribute('data-tk-top')){
+        setImp(a,'background','rgba(255,255,255,.08)');
+        setImp(a,'align-self','center'); setImp(a,'min-height','38px'); setImp(a,'height','38px');
+        var arrow = a.querySelector('span');
+        if(arrow){
+          setImp(arrow,'color','#ff8fab'); setImp(arrow,'font-size','16px');
+          setImp(arrow,'line-height','1'); setImp(arrow,'font-weight','800');
+        }
+      }
+    });
+    if(parentPill){
+      var pill = parentPill;
+      setImp(pill,'position','absolute'); setImp(pill,'top','5px'); setImp(pill,'left','0');
+      setImp(pill,'height','calc(100% - 10px)'); setImp(pill,'border-radius','999px');
+      setImp(pill,'background','linear-gradient(90deg,#ff7a59,#ff2e93)');
+      setImp(pill,'z-index','0'); setImp(pill,'pointer-events','none');
+      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      pill.style.transition = reduce ? 'none' : 'transform .5s cubic-bezier(.65,0,.25,1.15)';
+    }
+    /* 표시/숨김/도킹은 updateParentBar가 다시 적용하게 캐시를 비운다 */
+    lastBarShift = null; lastBarVis = null; lastBarDisplay = null;
+  }
   function ensureParentBar(){
     if(parentBar && !document.contains(parentBar)){
       parentBar = null; parentPill = null; parentLinks = [];
@@ -94,29 +148,11 @@
       parentBar = existing;
       parentPill = existing.querySelector('#tk-parent-pill');
       parentLinks = Array.prototype.slice.call(existing.querySelectorAll('a[data-tk-target]'));
+      applyParentBarStyles();
       bindParentLinks();
+      setParentActive(parentActive);
       return;
     }
-    var style = document.createElement('style');
-    style.id = 'tk-parent-bar-style';
-    style.textContent =
-      '#tk-parent-bar{position:fixed !important;left:16px;right:16px;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),0px));' +
-      'background:#111;color:#fff;border-radius:999px;padding:5px;display:none !important;visibility:visible;' +
-      'grid-template-columns:repeat(5,minmax(0,1fr)) 38px;grid-template-rows:40px;align-items:center;' +
-      'overflow:hidden;white-space:nowrap;text-align:center;font-size:10.5px;font-weight:700;letter-spacing:-.06em;' +
-      'font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Malgun Gothic",sans-serif;' +
-      'max-width:680px;margin:0 auto;box-shadow:0 6px 14px rgba(23,19,33,.28);z-index:2147483647}' +
-      '#tk-parent-bar a{color:#fff;text-decoration:none;padding:0;border-radius:999px;display:flex;align-items:center;' +
-      'justify-content:center;height:40px;min-height:40px;min-width:0;overflow:hidden;line-height:1;position:relative;' +
-      'z-index:1;white-space:nowrap;-webkit-tap-highlight-color:transparent}' +
-      '#tk-parent-bar a[data-tk-top]{background:rgba(255,255,255,.08);align-self:center;min-height:38px;height:38px}' +
-      '#tk-parent-bar a[data-tk-top] span{color:#ff8fab;font-size:16px;line-height:1;font-weight:800}' +
-      '#tk-parent-pill{position:absolute;top:5px;left:0;height:calc(100% - 10px);border-radius:999px;' +
-      'background:linear-gradient(90deg,#ff7a59,#ff2e93);z-index:0;pointer-events:none;' +
-      'transition:transform .5s cubic-bezier(.65,0,.25,1.15)}' +
-      '@media(max-width:380px){#tk-parent-bar{font-size:10px}}' +
-      '@media(prefers-reduced-motion:reduce){#tk-parent-pill{transition:none}}';
-    document.head.appendChild(style);
     var nav = document.createElement('nav');
     nav.id = 'tk-parent-bar';
     nav.setAttribute('aria-label', 'TOKIYA 메뉴');
@@ -145,10 +181,11 @@
     parentBar = nav;
     parentPill = pill;
     parentLinks = Array.prototype.slice.call(nav.querySelectorAll('a[data-tk-target]'));
+    applyParentBarStyles();
     bindParentLinks();
     parentPill.style.transition = 'none';
     setParentActive(parentActive);
-    requestAnimationFrame(function(){ if(parentPill) parentPill.style.transition = ''; });
+    requestAnimationFrame(function(){ if(parentPill) applyParentBarStyles(); });
   }
   function bindParentLinks(){
     parentLinks.forEach(function(a){
@@ -180,8 +217,9 @@
   function updateParentBar(){
     ensureParentBar();
     if(!parentBar) return;
+    if(parentBar.style.position !== 'fixed') applyParentBarStyles();
     var display = isMobileBar() ? 'grid' : 'none';
-    if(display !== lastBarDisplay){ lastBarDisplay = display; parentBar.style.setProperty('display', display, 'important'); }
+    if(display !== lastBarDisplay){ lastBarDisplay = display; parentBar.style.setProperty('display', display, 'important'); if(display === 'grid') setParentActive(parentActive); }
     if(display === 'none') return;
     if(frameDocTop === null) refreshFrameCache();
     var vv = window.visualViewport;
