@@ -537,6 +537,15 @@
     "#paging2,#paging3{margin:22px 0 0 !important;gap:8px !important}",
     "#paging2 .tk-page,#paging3 .tk-page{width:40px !important;min-width:40px !important;max-width:40px !important;height:40px !important;min-height:40px !important;max-height:40px !important;padding:0 !important;border-radius:50% !important;box-shadow:none !important}",
     "#paging2 .tk-ellipsis,#paging3 .tk-ellipsis{width:24px !important;min-width:24px !important;max-width:24px !important;border:none !important;background:none !important}"
+    ,
+    "/* 문의 표 행 전체 호버/날짜 정렬 */",
+    "#cont_qna td.qcontent{display:flex !important;flex-wrap:nowrap !important;align-items:center !important;width:100% !important;box-sizing:border-box !important}",
+    "#cont_qna td.qcontent>div.left,#cont_qna td.qcontent .click_box{display:contents !important}",
+    "#cont_qna td.qcontent .name{flex:0 0 150px !important;align-self:center !important}",
+    "#cont_qna td.qcontent .title{flex:1 1 auto !important;min-width:0 !important;align-self:center !important}",
+    "#cont_qna td.qcontent .date{flex:0 0 110px !important;width:110px !important;margin-left:auto !important;align-self:center !important;text-align:right !important;float:none !important;position:static !important}",
+    "#cont_qna tbody tr:hover td.qcontent,#cont_qna tbody tr:hover td.qcontent *{background:#fff0f4 !important}",
+    "#cont_qna tbody tr:has(>.line_bottom):hover td,#cont_qna tbody tr:has(>.line_bottom):hover td *{background:transparent !important}"
 
   ].join("\n");
   try{
