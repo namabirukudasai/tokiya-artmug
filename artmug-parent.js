@@ -642,7 +642,12 @@
     "/* 마이페이지: 호버 효과 없음, 다른 버튼과 동일 사이즈 */",
     "html body div#topUtil .right>a:has(>#topbtn1),html body div#topUtil .right>a:has(>#topbtn1):hover,html body div#topUtil .right>a:has(>#topbtn1):focus{display:inline-flex !important;align-items:center !important;justify-content:center !important;box-sizing:border-box !important;height:40px !important;min-height:40px !important;max-height:40px !important;margin:12px 3px 0 !important;padding:0 !important;background:linear-gradient(90deg,#ff7a59,#ff2e93) !important;background-color:#ff2e93 !important;background-image:linear-gradient(90deg,#ff7a59,#ff2e93) !important;border:none !important;border-radius:999px !important;box-shadow:none !important;color:#fff !important;transition:none !important;transform:none !important;opacity:1 !important;filter:none !important}",
     "html body div#topUtil #topbtn1,html body div#topUtil #topbtn1:hover,html body div#topUtil #topbtn1:focus{display:inline-flex !important;align-items:center !important;justify-content:center !important;box-sizing:border-box !important;height:40px !important;min-height:40px !important;max-height:40px !important;margin:0 !important;padding:10px 16px !important;background:transparent !important;background-color:transparent !important;background-image:none !important;border:none !important;border-radius:999px !important;box-shadow:none !important;color:#fff !important;font-family:'Pretendard Variable',Pretendard,-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif !important;font-size:12px !important;font-weight:700 !important;letter-spacing:-.04em !important;line-height:1 !important;white-space:nowrap !important;transition:none !important;transform:none !important;opacity:1 !important;filter:none !important}",
-    "html body div#topUtil #topbtn1 p,html body div#topUtil #topbtn1:hover p,html body div#topUtil #topbtn1 span,html body div#topUtil #topbtn1:hover span{background:transparent !important;background-color:transparent !important;background-image:none !important;color:#fff !important;font-size:12px !important;font-weight:700 !important;letter-spacing:-.04em !important;line-height:1 !important;margin:0 !important;padding:0 !important;transition:none !important}"
+    "html body div#topUtil #topbtn1 p,html body div#topUtil #topbtn1:hover p,html body div#topUtil #topbtn1 span,html body div#topUtil #topbtn1:hover span{background:transparent !important;background-color:transparent !important;background-image:none !important;color:#fff !important;font-size:12px !important;font-weight:700 !important;letter-spacing:-.04em !important;line-height:1 !important;margin:0 !important;padding:0 !important;transition:none !important}",
+    "/* 목록/작품수정: 제목 오른쪽 원래 위치 고정 */",
+    "html body div#goods_head{position:relative !important}",
+    "html body div#goods_head .goods_title{padding-right:190px !important;box-sizing:border-box !important}",
+    "html body div#goods_head .tk-head-btns{position:absolute !important;right:0 !important;top:36px !important;display:flex !important;align-items:center !important;justify-content:flex-end !important;gap:8px !important;margin:0 !important;padding:0 !important;z-index:6 !important;float:none !important;clear:none !important}",
+    "html body div#goods_head .tk-head-btns>*{flex:none !important;float:none !important;margin:0 !important}"
 
 
     ,
@@ -825,7 +830,20 @@
       menu.addEventListener('mouseleave',hideLater); sub.addEventListener('mouseleave',hideLater);
     });
   }
-  function run(){ fixPaging('paging2'); fixPaging('paging3'); fixTags(); fixBadge(); fixText(); fixDropdown(); }
+  function fixHeadBtns(){
+    var head=document.getElementById('goods_head'); if(!head) return;
+    var btns=[];
+    Array.prototype.forEach.call((head.closest('.subContent')||head).querySelectorAll('a,button,input,span,div,li'),function(el){
+      var t=(el.textContent||el.value||'').trim();
+      var hasSameChild=Array.prototype.some.call(el.children||[],function(c){return (c.textContent||c.value||'').trim()===t;});
+      if(/^(작품\s*수정|목록|목록보기)$/.test(t)&&!hasSameChild) btns.push(el);
+    });
+    if(!btns.length) return;
+    var box=head.querySelector('.tk-head-btns');
+    if(!box){ box=document.createElement('div'); box.className='tk-head-btns'; head.appendChild(box); }
+    btns.forEach(function(b){ if(b.parentElement!==box) box.appendChild(b); });
+  }
+  function run(){ fixPaging('paging2'); fixPaging('paging3'); fixTags(); fixBadge(); fixText(); fixDropdown(); fixHeadBtns(); }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',run); else run();
   [300,1000,2500,5000].forEach(function(ms){ setTimeout(run,ms); });
   /* 옵저버 제거: fixText/fixPaging이 관찰 대상 DOM을 수정해 무한 루프 발생 */
