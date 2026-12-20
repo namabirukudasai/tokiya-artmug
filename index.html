@@ -627,7 +627,7 @@
 #tokiya-page [data-tokiya~="pf-modal-close"]{flex:0 0 auto;width:38px;height:38px;border:1px solid #e6dfe8;border-radius:50%;background:#fff;color:#171321;font-size:18px;line-height:1;cursor:pointer}
 #tokiya-page [data-tokiya~="pf-modal-imgwrap"]{position:relative;background:#171321;border-radius:14px;overflow:hidden}
 #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{display:block;width:100%;height:auto;max-height:68vh;object-fit:contain}
-#tokiya-page [data-tokiya~="pf-modal-nav"]{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:42px;border:0;border-radius:50%;background:rgba(23,19,33,.66);color:#fff;font-size:20px;line-height:1;cursor:pointer;z-index:2}
+#tokiya-page [data-tokiya~="pf-modal-nav"]{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:48px;border:1.5px solid rgba(255,255,255,.35);border-radius:50%;background:rgba(23,19,33,.78);color:#fff;font-size:24px;line-height:1;cursor:pointer;z-index:3;display:grid;place-items:center;box-shadow:0 6px 18px rgba(23,19,33,.35);transition:background .2s,transform .2s}#tokiya-page [data-tokiya~="pf-modal-nav"]:hover{background:linear-gradient(90deg,#ff7a59,#ff2e93);transform:translateY(-50%) scale(1.06)}#tokiya-page [data-tokiya~="pf-modal-nav"]:focus-visible{outline:2px solid #ff2e93;outline-offset:2px}@media(max-width:640px){#tokiya-page [data-tokiya~="pf-modal-nav"]{width:40px;height:40px;font-size:20px}#tokiya-page [data-tokiya~="pf-modal-prev"]{left:6px}#tokiya-page [data-tokiya~="pf-modal-next"]{right:6px}}
 #tokiya-page [data-tokiya~="pf-modal-prev"]{left:12px}
 #tokiya-page [data-tokiya~="pf-modal-next"]{right:12px}
 #tokiya-page [data-tokiya~="pf-modal-labels"]{display:flex;flex-wrap:wrap;gap:5px;margin-top:14px}
@@ -827,6 +827,8 @@
   <button type="button" data-tokiya="pf-more" id="pfDesignMore">더보기 (6 / 35)</button></div>
   <div data-tokiya="pf-modal" id="pfModal" role="dialog" aria-modal="true" aria-labelledby="pfModalTitle" hidden>
     <div data-tokiya="pf-modal-bg" id="pfModalBg"></div>
+    <button type="button" data-tokiya="pf-modal-nav pf-modal-prev" id="pfModalPrev" aria-label="이전 작업물">&#8249;</button>
+    <button type="button" data-tokiya="pf-modal-nav pf-modal-next" id="pfModalNext" aria-label="다음 작업물">&#8250;</button>
     <div data-tokiya="pf-modal-box">
       <div data-tokiya="pf-modal-head"><div data-tokiya="pf-modal-title" id="pfModalTitle"></div><button type="button" data-tokiya="pf-modal-close" id="pfModalClose" aria-label="갤러리 닫기">&#215;</button></div>
       <div data-tokiya="pf-modal-list" id="pfModalList"></div>
@@ -1716,7 +1718,9 @@ function buildStacks(){
   var modalEl=document.getElementById('pfModal');
   var modalList=document.getElementById('pfModalList');
   var modalTitle=document.getElementById('pfModalTitle');
-  var curWork=null,lastFocus=null;
+  var curWork=null,curIndex=-1,lastFocus=null;
+  var modalPrev=document.getElementById('pfModalPrev');
+  var modalNext=document.getElementById('pfModalNext');
   function workImages(w){
     /* w[1]은 대표 이미지 1장. 배열이면 여러 장을 순서대로 넘겨본다. */
     return Array.isArray(w[1])?w[1]:[w[1]];
@@ -1725,7 +1729,9 @@ function buildStacks(){
   function renderModal(){
     if(!curWork) return;
     var imgs=workImages(curWork);
-    modalTitle.textContent=curWork[0];
+    modalTitle.textContent=curWork[0]+' ('+(curIndex+1)+' / '+DESIGN.length+')';
+    if(modalPrev) modalPrev.setAttribute('aria-label','이전 작업물: '+DESIGN[(curIndex-1+DESIGN.length)%DESIGN.length][0]);
+    if(modalNext) modalNext.setAttribute('aria-label','다음 작업물: '+DESIGN[(curIndex+1)%DESIGN.length][0]);
     modalList.innerHTML=imgs.map(function(src,i){
       var label=curWork[2][i]||'';
       return '<div data-tokiya="pf-modal-item">'+(label?'<span data-tokiya="pf-modal-item-label">'+label+'</span>':'')+'<img src="'+bigSrc(src)+'" alt="'+curWork[0]+(label?' '+label:'')+'" loading="lazy" referrerpolicy="no-referrer"></div>';
@@ -1734,6 +1740,7 @@ function buildStacks(){
   }
   function openGallery(i){
     curWork=DESIGN[i]; if(!curWork||!modalEl) return;
+    curIndex=i;
     lastFocus=document.activeElement;
     modalEl.hidden=false; tkAdd(modalEl,'open');
     document.documentElement.style.overflow='hidden';
@@ -1743,7 +1750,7 @@ function buildStacks(){
   function closeGallery(){
     if(!modalEl) return;
     tkRemove(modalEl,'open'); modalEl.hidden=true;
-    if(modalList) modalList.innerHTML=''; curWork=null;
+    if(modalList) modalList.innerHTML=''; curWork=null; curIndex=-1;
     document.documentElement.style.overflow='';
     if(lastFocus&&lastFocus.focus) lastFocus.focus();
   }
@@ -1755,9 +1762,19 @@ function buildStacks(){
   if(modalBg) modalBg.addEventListener('click',closeGallery);
   var modalClose=document.getElementById('pfModalClose');
   if(modalClose) modalClose.addEventListener('click',closeGallery);
+  function stepGallery(dir){
+    if(!modalEl||modalEl.hidden||curIndex<0) return;
+    curIndex=(curIndex+dir+DESIGN.length)%DESIGN.length;
+    curWork=DESIGN[curIndex];
+    renderModal();
+  }
+  if(modalPrev) modalPrev.addEventListener('click',function(){ stepGallery(-1); });
+  if(modalNext) modalNext.addEventListener('click',function(){ stepGallery(1); });
   document.addEventListener('keydown',function(e){
     if(!modalEl||modalEl.hidden) return;
     if(e.key==='Escape') closeGallery();
+    else if(e.key==='ArrowLeft'){ e.preventDefault(); stepGallery(-1); }
+    else if(e.key==='ArrowRight'){ e.preventDefault(); stepGallery(1); }
   });
   renderDesign();
   render();
