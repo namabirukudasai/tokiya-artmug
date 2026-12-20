@@ -56,7 +56,7 @@
        보내 자식이 모달·하단바를 iframe 경계 안에서 배치하게 한다. */
     var layoutHeight = window.innerHeight || document.documentElement.clientHeight || height;
     var frameHeight = frameHeightCache;
-    var mobileBar = isMobileBar() && !!parentBar && document.contains(parentBar) && lastBarDisplay === 'grid';
+    var mobileBar = isMobileBar() && !!parentBar && document.contains(parentBar) && lastBarDisplay === 'flex';
     if(top === lastTop && height === lastHeight && layoutHeight === lastLayout && frameHeight === lastFrame && mobileBar === lastMobile) return;
     lastTop = top; lastHeight = height; lastLayout = layoutHeight; lastFrame = frameHeight; lastMobile = mobileBar;
     f.contentWindow.postMessage({type:'tokiya:viewport', top:top, height:height, layoutHeight:layoutHeight, frameHeight:frameHeight, mobileBar:mobileBar}, ORIGIN);
@@ -88,47 +88,82 @@
      통째로 빠짐) 바가 본문 끝에 배경 없는 세로 텍스트 목록으로 보였다.
      인라인 스타일은 그 환경에서도 적용되므로 스타일 요소에 의존하지 않는다. */
   function setImp(el, prop, val){ el.style.setProperty(prop, val, 'important'); }
+  /* 바 크기는 visualViewport 실측으로 정한다. 아트머그 모바일 페이지의
+     레이아웃 뷰포트가 화면보다 넓게 잡히면 left/right만으로는 바가 화면
+     밖으로 넘치고 마지막 항목이 잘리며 맨 위로 버튼이 두 번째 줄로
+     내려간다(2026-12-21 실기기 확인). 보이는 너비에서 좌우 여백을 뺀
+     값을 너비로 직접 주고, 배율(scale)이 1보다 작으면 그만큼 키워
+     화면상 크기가 일정하게 보이게 한다. 배치는 grid 대신 flex 한 줄
+     nowrap으로 고정해 항목이 절대 다음 줄로 내려가지 않게 한다. */
+  var lastBarGeom = null;
+  function barGeom(){
+    var vv = window.visualViewport;
+    var vw = (vv && vv.width) || window.innerWidth || document.documentElement.clientWidth || 0;
+    var scale = (vv && vv.scale) || 1;
+    var u = scale < 1 ? 1 / scale : 1;
+    return { vw: vw, u: u, left: (vv && vv.offsetLeft) || 0 };
+  }
   function applyParentBarStyles(){
     if(!parentBar) return;
     var b = parentBar;
-    setImp(b,'position','fixed'); setImp(b,'left','16px'); setImp(b,'right','16px');
-    setImp(b,'bottom','calc(18px + max(env(safe-area-inset-bottom,0px),0px))');
+    var g = barGeom(), u = g.u;
+    var margin = 12 * u;
+    var barW = g.vw ? Math.min(680 * u, g.vw - margin * 2) : 0;
+    lastBarGeom = g.vw + '/' + u + '/' + g.left;
+    setImp(b,'position','fixed');
+    if(barW > 0){
+      setImp(b,'width',barW + 'px');
+      setImp(b,'left',(g.left + (g.vw - barW) / 2) + 'px');
+      setImp(b,'right','auto');
+    }else{
+      setImp(b,'width','auto'); setImp(b,'left','12px'); setImp(b,'right','12px');
+    }
+    setImp(b,'bottom','calc(' + (18 * u) + 'px + max(env(safe-area-inset-bottom,0px),0px))');
     setImp(b,'background','#111'); setImp(b,'color','#fff');
-    setImp(b,'border-radius','999px'); setImp(b,'padding','5px');
-    setImp(b,'grid-template-columns','repeat(5,minmax(0,1fr)) 38px');
-    setImp(b,'grid-template-rows','40px'); setImp(b,'align-items','center');
+    b.style.setProperty('-webkit-text-fill-color','#fff','important');
+    setImp(b,'opacity','1');
+    setImp(b,'border-radius','999px'); setImp(b,'padding',(5 * u) + 'px');
+    setImp(b,'flex-direction','row'); setImp(b,'flex-wrap','nowrap');
+    setImp(b,'height',(50 * u) + 'px'); setImp(b,'align-items','center');
     setImp(b,'overflow','hidden'); setImp(b,'white-space','nowrap');
     setImp(b,'text-align','center');
-    setImp(b,'font-size',(window.innerWidth || 9999) <= 380 ? '10px' : '10.5px');
-    setImp(b,'font-weight','700'); setImp(b,'letter-spacing','-.06em');
+    var fontPx = (g.vw && g.vw / u <= 360 ? 10 : g.vw && g.vw / u <= 430 ? 11 : 12) * u;
+    setImp(b,'font-size',fontPx + 'px');
+    setImp(b,'font-weight','700'); setImp(b,'letter-spacing','-.04em');
     setImp(b,'font-family','Pretendard,-apple-system,BlinkMacSystemFont,"Malgun Gothic",sans-serif');
-    setImp(b,'max-width','680px'); setImp(b,'margin','0 auto');
+    setImp(b,'max-width','none'); setImp(b,'margin','0');
     setImp(b,'box-shadow','0 6px 14px rgba(23,19,33,.28)');
     setImp(b,'z-index','2147483647'); setImp(b,'box-sizing','border-box');
     parentLinks.forEach(function(a){
       setImp(a,'color','#fff'); setImp(a,'text-decoration','none');
-      setImp(a,'padding','0'); setImp(a,'border-radius','999px');
+      a.style.setProperty('-webkit-text-fill-color','#fff','important');
+      setImp(a,'opacity','1'); setImp(a,'font-size',fontPx + 'px');
+      setImp(a,'font-weight','700'); setImp(a,'letter-spacing','-.04em');
+      setImp(a,'padding','0'); setImp(a,'margin','0'); setImp(a,'border-radius','999px');
       setImp(a,'display','flex'); setImp(a,'align-items','center');
-      setImp(a,'justify-content','center'); setImp(a,'height','40px');
-      setImp(a,'min-height','40px'); setImp(a,'min-width','0');
+      setImp(a,'justify-content','center'); setImp(a,'height',(40 * u) + 'px');
+      setImp(a,'min-height',(40 * u) + 'px'); setImp(a,'min-width','0');
+      setImp(a,'flex','1 1 0');
       setImp(a,'overflow','hidden'); setImp(a,'line-height','1');
       setImp(a,'position','relative'); setImp(a,'z-index','1');
       setImp(a,'white-space','nowrap'); setImp(a,'box-sizing','border-box');
       a.style.setProperty('-webkit-tap-highlight-color','transparent');
       if(a.hasAttribute('data-tk-top')){
         setImp(a,'background','rgba(255,255,255,.08)');
-        setImp(a,'align-self','center'); setImp(a,'min-height','38px'); setImp(a,'height','38px');
+        setImp(a,'flex','0 0 ' + (38 * u) + 'px');
+        setImp(a,'align-self','center'); setImp(a,'min-height',(38 * u) + 'px'); setImp(a,'height',(38 * u) + 'px');
         var arrow = a.querySelector('span');
         if(arrow){
-          setImp(arrow,'color','#ff8fab'); setImp(arrow,'font-size','16px');
+          setImp(arrow,'color','#ff8fab'); setImp(arrow,'font-size',(16 * u) + 'px');
+          arrow.style.setProperty('-webkit-text-fill-color','#ff8fab','important');
           setImp(arrow,'line-height','1'); setImp(arrow,'font-weight','800');
         }
       }
     });
     if(parentPill){
       var pill = parentPill;
-      setImp(pill,'position','absolute'); setImp(pill,'top','5px'); setImp(pill,'left','0');
-      setImp(pill,'height','calc(100% - 10px)'); setImp(pill,'border-radius','999px');
+      setImp(pill,'position','absolute'); setImp(pill,'top',(5 * u) + 'px'); setImp(pill,'left','0');
+      setImp(pill,'height',(40 * u) + 'px'); setImp(pill,'border-radius','999px');
       setImp(pill,'background','linear-gradient(90deg,#ff7a59,#ff2e93)');
       setImp(pill,'z-index','0'); setImp(pill,'pointer-events','none');
       var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -217,9 +252,10 @@
   function updateParentBar(){
     ensureParentBar();
     if(!parentBar) return;
-    if(parentBar.style.position !== 'fixed') applyParentBarStyles();
-    var display = isMobileBar() ? 'grid' : 'none';
-    if(display !== lastBarDisplay){ lastBarDisplay = display; parentBar.style.setProperty('display', display, 'important'); if(display === 'grid') setParentActive(parentActive); }
+    var g = barGeom();
+    if(parentBar.style.position !== 'fixed' || lastBarGeom !== g.vw + '/' + g.u + '/' + g.left) applyParentBarStyles();
+    var display = isMobileBar() ? 'flex' : 'none';
+    if(display !== lastBarDisplay){ lastBarDisplay = display; parentBar.style.setProperty('display', display, 'important'); if(display === 'flex') setParentActive(parentActive); }
     if(display === 'none') return;
     if(frameDocTop === null) refreshFrameCache();
     var vv = window.visualViewport;
