@@ -19,7 +19,7 @@
   font-family:'Pretendard Variable',Pretendard,-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;
   letter-spacing:-.02em;font-size:14px;line-height:1.6;
   word-break:keep-all;overflow-wrap:break-word;text-align:left;
-  padding-bottom:calc(76px + max(env(safe-area-inset-bottom,0px),0px));
+  padding-bottom:calc(92px + max(env(safe-area-inset-bottom,0px),0px));
 }
 #tokiya-page img{max-width:100%}
 #tokiya-page button{font:inherit;cursor:pointer;min-height:36px}
@@ -398,7 +398,7 @@
 }
 #tokiya-page[data-tokiya~="js-anim"] [data-tokiya~="bottom-bar"]{animation:barIn .6s ease-out .4s backwards}
 @keyframes barIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-#tokiya-page [data-tokiya~="bottom-bar"] a{color:#fff;text-decoration:none;padding:12px 2px;border-radius:999px;display:flex;align-items:center;justify-content:center;min-height:44px;position:relative;z-index:1;white-space:nowrap;transition:color .3s,background .3s}
+#tokiya-page [data-tokiya~="bottom-bar"] a{color:#fff;text-decoration:none;padding:10px 2px;border-radius:999px;display:flex;align-items:center;justify-content:center;min-height:40px;position:relative;z-index:1;white-space:nowrap;transition:color .3s,background .3s}
 /* 양끝 칸은 옅은 바탕을 깔아 메뉴 칸과 구분한다 */
 #tokiya-page [data-tokiya~="bottom-bar"] [data-tokiya~="bar-logo"], #tokiya-page [data-tokiya~="bottom-bar"] [data-tokiya~="bar-top"]{background:rgba(255,255,255,.08)}
 #tokiya-page [data-tokiya~="bottom-bar"] [data-tokiya~="bar-logo"]:hover, #tokiya-page [data-tokiya~="bottom-bar"] [data-tokiya~="bar-top"]:hover{background:rgba(255,255,255,.16)}
@@ -619,8 +619,9 @@
 #tokiya-page [data-tokiya~="pf-modal-list"]{display:flex;flex-direction:column;gap:22px}#tokiya-page [data-tokiya~="pf-modal-item"]{text-align:left}#tokiya-page [data-tokiya~="pf-modal-item-label"]{display:inline-block;margin:0 0 8px;padding:5px 12px;border-radius:999px;background:linear-gradient(90deg,#ff7a59,#ff2e93);color:#fff;font-size:12px;font-weight:800}#tokiya-page [data-tokiya~="pf-modal-item"] img{display:block;width:100%;height:auto;border-radius:14px}
 #tokiya-page [data-tokiya~="pf-modal"]{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;padding:20px;box-sizing:border-box}
 #tokiya-page [data-tokiya~="pf-modal"][data-tokiya~="open"]{display:flex}
+#tokiya-page:has([data-tokiya~="pf-modal"][data-tokiya~="open"]) [data-tokiya~="bottom-bar"]{visibility:hidden}
 #tokiya-page [data-tokiya~="pf-modal-bg"]{position:absolute;inset:0;background:rgba(15,11,24,.82);backdrop-filter:blur(4px)}
-#tokiya-page [data-tokiya~="pf-modal-box"]{position:relative;z-index:1;width:100%;max-width:960px;max-height:92vh;overflow:auto;background:#fff;border-radius:20px;padding:22px;box-sizing:border-box;text-align:left;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+#tokiya-page [data-tokiya~="pf-modal-box"]{position:relative;z-index:1;width:min(960px,100%);max-width:960px;margin:0 auto;max-height:calc(92vh - 40px);overflow:auto;background:#fff;border:1.5px solid #e6dfe8;border-radius:14px;box-shadow:0 10px 24px rgba(23,19,33,.28);padding:20px;box-sizing:border-box;text-align:left;box-shadow:0 24px 60px rgba(0,0,0,.35)}
 #tokiya-page [data-tokiya~="pf-modal-head"]{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:14px}
 #tokiya-page [data-tokiya~="pf-modal-title"]{font-size:20px;font-weight:800;color:#171321;line-height:1.35}
 #tokiya-page [data-tokiya~="pf-modal-close"]{flex:0 0 auto;width:38px;height:38px;border:1px solid #e6dfe8;border-radius:50%;background:#fff;color:#171321;font-size:18px;line-height:1;cursor:pointer}
@@ -1295,8 +1296,8 @@ updateReq();
       movePill(a);
     });
   });
-  /* 스크롤 위치에 따라 현재 섹션으로 pill 이동 (포트폴리오는 클릭 전용) */
-  var spy = links.slice(0, 4).map(function(a){
+  /* 스크롤 위치에 따라 현재 섹션으로 pill 이동 (포트폴리오 포함) */
+  var spy = links.map(function(a){
     return {link:a, el:document.querySelector(a.getAttribute('href'))};
   }).filter(function(x){ return x.el; });
   var ticking = false;
@@ -1770,7 +1771,8 @@ function buildStacks(){
 html.tk-embedded,html.tk-embedded body{margin:0;padding:0;background:#fdfbff;overflow:hidden}
 html.tk-embedded #tokiya-page [data-tokiya~="bottom-bar"]{position:absolute;bottom:auto;transform:none !important;animation:none !important}
 html.tk-embedded #tokiya-page [data-tokiya~="pf-modal"]{position:absolute;inset:auto;left:0;right:0}
-html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-box"]{max-height:calc(var(--tk-vh,800px) * .92)}
+html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-box"]{max-height:calc(var(--tk-vh,800px) * .92 - 40px)}
+html.tk-embedded.tk-modal-open #tokiya-page [data-tokiya~="bottom-bar"]{visibility:hidden !important}
 html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:calc(var(--tk-vh,800px) * .68)}
 </style>
 <script>
@@ -1825,6 +1827,7 @@ html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:c
     if(bar){
       var barH = bar.offsetHeight || 56;
       var top = view.top + view.height - barH - 10;
+      bar.style.visibility = (view.top + view.height < barH + 24) ? 'hidden' : '';
       top = Math.max(10, Math.min(top, h - barH - 10));
       bar.style.top = Math.round(top) + 'px';
     }
@@ -1843,11 +1846,11 @@ html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:c
         card.style.transform = 'translateY(' + Math.round(y) + 'px)';
       }
     }
-    /* 스크롤 스파이 (포트폴리오는 클릭 전용, 기존 규칙 유지) */
+    /* 스크롤 스파이 (포트폴리오 포함) */
     if(Date.now() >= lockUntil && links.length){
       var line = view.top + view.height * 0.4;
       var active = null;
-      links.slice(0, 4).forEach(function(a){
+      links.forEach(function(a){
         var el = document.querySelector(a.getAttribute('href'));
         if(el && offsetTop(el) <= line) active = a;
       });
@@ -1881,7 +1884,7 @@ html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:c
       if(el){
         e.preventDefault();
         if(a.hasAttribute('data-nav')){ lockUntil = Date.now() + 1200; movePill(a); }
-        post({type:'tokiya:scrollTo', top: Math.max(0, offsetTop(el) - 16)});
+        post({type:'tokiya:scrollTo', top: Math.max(0, offsetTop(el) - 24)});
       }
     }
     setTimeout(schedule, 60);
@@ -1897,6 +1900,7 @@ html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:c
       var open = !modal.hidden;
       if(open !== wasOpen){
         wasOpen = open;
+        document.documentElement.classList.toggle('tk-modal-open', open);
         place();
         post({type:'tokiya:modal', open:open});
       }
