@@ -573,7 +573,20 @@
     "#profile .icon_wish img{display:block !important;width:26px !important;height:26px !important;object-fit:contain !important;filter:none !important}"
     ,
     "/* 상단바 프리즘 패턴 (눕힌 버전, 가독성 유지) */",
-    "#topUtil{background-color:#171321 !important;background-image:radial-gradient(circle at 12% 50%,rgba(147,197,253,.34) 0 18px,transparent 19px),radial-gradient(circle at 34% 20%,rgba(255,143,171,.26) 0 14px,transparent 15px),radial-gradient(circle at 58% 80%,rgba(165,243,252,.28) 0 20px,transparent 21px),radial-gradient(circle at 82% 30%,rgba(196,181,253,.30) 0 16px,transparent 17px),conic-gradient(from 45deg at 22% 60%,rgba(147,197,253,.22) 0 25%,transparent 25% 50%,rgba(255,143,171,.18) 50% 75%,transparent 75%),conic-gradient(from 45deg at 70% 40%,rgba(165,243,252,.20) 0 25%,transparent 25% 50%,rgba(196,181,253,.20) 50% 75%,transparent 75%),linear-gradient(150deg,#171321,#2a1420) !important;background-size:260px 64px,320px 64px,300px 64px,340px 64px,180px 64px,220px 64px,100% 100% !important;background-repeat:repeat-x !important;box-shadow:none !important}"
+    "#topUtil{background-color:#171321 !important;background-image:radial-gradient(circle at 12% 50%,rgba(147,197,253,.34) 0 18px,transparent 19px),radial-gradient(circle at 34% 20%,rgba(255,143,171,.26) 0 14px,transparent 15px),radial-gradient(circle at 58% 80%,rgba(165,243,252,.28) 0 20px,transparent 21px),radial-gradient(circle at 82% 30%,rgba(196,181,253,.30) 0 16px,transparent 17px),conic-gradient(from 45deg at 22% 60%,rgba(147,197,253,.22) 0 25%,transparent 25% 50%,rgba(255,143,171,.18) 50% 75%,transparent 75%),conic-gradient(from 45deg at 70% 40%,rgba(165,243,252,.20) 0 25%,transparent 25% 50%,rgba(196,181,253,.20) 50% 75%,transparent 75%),linear-gradient(150deg,#171321,#2a1420) !important;background-size:260px 64px,320px 64px,300px 64px,340px 64px,180px 64px,220px 64px,100% 100% !important;background-repeat:repeat-x !important;box-shadow:none !important}",
+    "/* 검수 대비 수정 */",
+    "html body #profile .tk-cash-chip,html body #profile .after>div:not(.tk-cash-wrap){background:#2a2233 !important;background-color:#2a2233 !important;color:#fff !important;border:2px solid rgba(255,255,255,.35) !important}",
+    "html body #profile .contact>ul:first-child i,html body #profile .contact>ul:first-child .fa{display:none !important}",
+    "html body #profile .contact>ul:first-child::before{content:'!' !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;width:18px !important;height:18px !important;margin-right:6px !important;border-radius:50% !important;background:#ff2e93 !important;color:#fff !important;font-family:'Pretendard Variable',Pretendard,sans-serif !important;font-size:12px !important;font-weight:800 !important;line-height:1 !important;vertical-align:-3px !important}",
+    "html body #receive_Y::before{content:'' !important;width:9px !important;height:9px !important;border-radius:50% !important;background:#fff !important;border:2px solid rgba(255,255,255,.65) !important;box-sizing:border-box !important;flex:none !important}",
+    "html body #topUtil{background-image:linear-gradient(rgba(23,19,33,.62),rgba(23,19,33,.62)),radial-gradient(circle at 12% 50%,rgba(147,197,253,.20) 0 18px,transparent 19px),radial-gradient(circle at 34% 20%,rgba(255,143,171,.16) 0 14px,transparent 15px),radial-gradient(circle at 58% 80%,rgba(165,243,252,.18) 0 20px,transparent 21px),radial-gradient(circle at 82% 30%,rgba(196,181,253,.18) 0 16px,transparent 17px),linear-gradient(150deg,#171321,#2a1420) !important;background-size:100% 100%,260px 64px,320px 64px,300px 64px,340px 64px,100% 100% !important;background-repeat:no-repeat,repeat-x,repeat-x,repeat-x,repeat-x,no-repeat !important}",
+    "html body #cont_qna td.qcontent .name,html body #cont_qna td.qcontent .date{color:#4a4257 !important}",
+    "html body #cont_qna tbody tr:hover td.qcontent,html body #cont_qna tbody tr:hover td.qcontent *{background:#ffe3ee !important;color:#171321 !important}",
+    "html body #paging2,html body #paging3{display:flex !important;align-items:center !important;justify-content:center !important;gap:8px !important}",
+    "html body #paging2 .tk-page.tk-arrow,html body #paging3 .tk-page.tk-arrow{color:#171321 !important;background:#fff !important;border:2px solid #d8cdd9 !important;visibility:visible !important;opacity:1 !important}",
+    "html body #paging2 .tk-page.tk-arrow.tk-disabled,html body #paging3 .tk-page.tk-arrow.tk-disabled{color:#9a8fa5 !important;background:#f4eff5 !important}",
+    "html body #paging2 .tk-arrow-char,html body #paging3 .tk-arrow-char{display:inline-block !important;visibility:visible !important;opacity:1 !important;font-size:22px !important;line-height:1 !important;font-weight:800 !important;color:inherit !important}",
+    "html body #paging2 .tk-ellipsis,html body #paging3 .tk-ellipsis{display:inline-flex !important;align-items:center !important;justify-content:center !important;align-self:center !important;color:#6b5f73 !important}"
 
   ].join("\n");
   try{
@@ -612,9 +625,10 @@
     items.forEach(function(el){
       var t=norm(el);
       var digits=t.replace(/[^\d]/g,'');
-      if(/^\d+$/.test(t)||(/^(\.\.\.|…|\.)+\d+$/.test(t)&&seen[digits])){
+      if(/^\d+$/.test(t)||/^(\.\.\.|…|\.)+\d+$/.test(t)){
         if(seen[digits]){ hideWrap(el); return; }
         seen[digits]=el;
+        if(!/^\d+$/.test(t)&&(!el.children||el.children.length===0)) el.textContent=digits;
       }
       visible.push(el);
     });
