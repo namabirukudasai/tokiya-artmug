@@ -1318,6 +1318,21 @@ el('copyBtn').onclick = function(){
     b.target = '_top';
     b.innerHTML = '메일로 문의 보내기&nbsp;&nbsp;→';
     b.addEventListener('click', function(){ b.blur(); });
+    /* 메일 버전에서는 화면에 아트머그 언급·링크가 하나도 남지 않게 전수 치환 */
+    var walker = document.createTreeWalker(TOKIYA_ROOT, NodeFilter.SHOW_TEXT);
+    var nodes = [];
+    while(walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(function(n){
+      if(n.nodeValue && n.nodeValue.indexOf('아트머그') >= 0){
+        n.nodeValue = n.nodeValue
+          .replace(/아트머그 메시지/g, '메일')
+          .replace(/아트머그 문의창/g, '메일')
+          .replace(/아트머그/g, '메일');
+      }
+    });
+    TOKIYA_ROOT.querySelectorAll('a[href*="artmug"]').forEach(function(a){
+      a.href = 'mailto:tokiyaworks@gmail.com';
+    });
     return;
   }
   var ua = navigator.userAgent || '';
