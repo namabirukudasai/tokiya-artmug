@@ -552,6 +552,11 @@
     "#profile>.after,#profile .after{margin:8px 0 0 !important}",
     "#profile>.contact{margin:12px 0 0 !important}",
     "#profile .contact i,#profile .contact .fa{font-family:FontAwesome !important;font-style:normal !important;font-weight:normal !important;display:inline-block !important;visibility:visible !important;opacity:1 !important;color:#ff2e93 !important;margin-right:6px !important}"
+    ,
+    "/* 상품 헤더 베이스라인 정렬 */",
+    "#goods_head>ul{display:flex !important;flex-wrap:wrap !important;align-items:baseline !important;gap:6px 16px !important;margin:0 !important;padding:0 !important}",
+    "#goods_head .making,#goods_head .goods_num{display:inline-flex !important;align-items:baseline !important;margin:0 !important;padding:0 !important;line-height:1.3 !important;vertical-align:baseline !important;float:none !important}",
+    "#goods_head .goods_title{flex:1 1 100% !important;margin:6px 0 0 !important;line-height:1.25 !important}"
 
   ].join("\n");
   try{
