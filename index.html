@@ -2047,7 +2047,6 @@ html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:c
   var cachedH = 0, sectionTops = null, checkCard = null, formGrid = null;
   var barH = 56, gridTop = 0, gridH = 0, cardH = 0, lastVh = 0, lastBarTop = null, lastBarVis = null, activeLink = null;
   var pillGeom = null, pillLink = null, isPC = window.innerWidth >= 900;
-  var barDisplayTop = null, barVel = 0, barLastMsg = 0, barLastViewTop = null, barLoopOn = false;
 
   function offsetTop(el){
     var y = 0;
@@ -2118,53 +2117,20 @@ html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:c
     top = Math.max(18, Math.min(top, limit - barH - 18));
     return {top:top, limit:limit, vis:(view.top + vh < barH + 32) ? 'hidden' : ''};
   }
-  function setBarTransform(top){
-    if(lastBarTop === null || Math.abs(top - lastBarTop) > 0.01){
-      lastBarTop = top;
-      bar.style.transform = 'translate3d(0,' + top.toFixed(2) + 'px,0)';
-    }
-  }
-  /* 모바일 끊김의 핵심은 부모 스크롤(합성 스레드)과 postMessage+rAF 배치
-     (메인 스레드) 사이의 지연/불규칙한 도착이다. 메시지를 기다렸다 한 번에
-     점프하지 않고, 스크롤 속도로 다음 프레임 위치를 예측해 rAF 루프에서
-     연속으로 따라가게 한다. 예측은 최대 56px로 제한하고, 메시지가 끊기면
-     정확한 목표 위치로 수렴한 뒤 루프를 멈춘다. transform만 건드린다. */
-  function barFrame(now){
-    barLoopOn = false;
-    if(!bar) return;
-    if(!cachedH) refreshCache();
-    var t = barTarget();
-    if(t.vis !== lastBarVis){ lastBarVis = t.vis; bar.style.visibility = t.vis; }
-    var age = now - barLastMsg;
-    var desired = t.top;
-    if(age < 70 && barVel){
-      var ahead = barVel * Math.min(age + 12, 34) / 1000;
-      ahead = Math.max(-56, Math.min(56, ahead));
-      desired = Math.max(18, Math.min(t.top + ahead, t.limit - barH - 18));
-    }
-    if(barDisplayTop === null) barDisplayTop = desired;
-    var diff = desired - barDisplayTop;
-    if(Math.abs(diff) > 0.05){
-      barDisplayTop += diff * (age < 70 ? 0.72 : 0.4);
-      if(Math.abs(desired - barDisplayTop) <= 0.05) barDisplayTop = desired;
-    }else{
-      barDisplayTop = desired;
-    }
-    setBarTransform(barDisplayTop);
-    if(age < 90 || Math.abs(desired - barDisplayTop) > 0.05){
-      barLoopOn = true;
-      requestAnimationFrame(barFrame);
-    }
-  }
-  function startBarLoop(){
-    if(bar && !barLoopOn){ barLoopOn = true; requestAnimationFrame(barFrame); }
-  }
+  /* 하단바 배치는 예측/수렴 루프 없이 단순하게 한다. 속도 예측은
+     스크롤 중 과보정으로 상하 떨림을 만들었다. 부모가 보낸 위치를
+     받는 즉시 목표 위치에 transform:translate3d로 직접 놓고, 정수 px로
+     반올림해 서브픽셀 떨림도 없앤다. 레이아웃 읽기는 하지 않는다
+     (캐시된 값만 사용). */
   function placeBarSnap(){
     if(!bar) return;
     if(!cachedH) refreshCache();
     var t = barTarget();
-    barDisplayTop = t.top;
-    setBarTransform(t.top);
+    var top = Math.round(t.top);
+    if(lastBarTop === null || top !== lastBarTop){
+      lastBarTop = top;
+      bar.style.transform = 'translate3d(0,' + top + 'px,0)';
+    }
     if(t.vis !== lastBarVis){ lastBarVis = t.vis; bar.style.visibility = t.vis; }
   }
   function place(){
@@ -2231,8 +2197,8 @@ html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:c
     ticking = true;
     requestAnimationFrame(function(){ ticking = false; refreshCache(); place(); sendHeight(); });
   }
-  /* 스파이/모달/요약 같은 나머지는 프레임당 1회로 합친다. 하단바만
-     메시지 도착 즉시 속도 예측 루프로 움직여 지연을 줄인다. */
+  /* 스파이/모달/요약 같은 나머지는 프레임당 1회로 합친다. 하단바는
+     메시지 도착 즉시 직접 배치한다. */
   function scheduleRest(){
     if(placeTicking) return;
     placeTicking = true;
@@ -2248,14 +2214,7 @@ html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:c
       view.height = +d.height || view.height;
       view.layoutHeight = +d.layoutHeight || 0;
       view.frameHeight = +d.frameHeight || 0;
-      var now = performance.now();
-      if(barLastViewTop !== null && now > barLastMsg){
-        var inst = (view.top - barLastViewTop) * 1000 / (now - barLastMsg);
-        if(isFinite(inst)) barVel = barVel * 0.55 + inst * 0.45;
-      }
-      barLastViewTop = view.top;
-      barLastMsg = now;
-      startBarLoop();
+      placeBarSnap();
       scheduleRest();
     }
   });
