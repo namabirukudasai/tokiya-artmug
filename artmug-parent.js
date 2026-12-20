@@ -643,6 +643,14 @@
     "html body div#topUtil .menuTop:hover,html body div#topUtil .menuTop:focus-within{background:linear-gradient(90deg,#ff7a59,#ff2e93) !important;background-color:#ff2e93 !important;color:#fff !important;border-radius:999px !important}",
     "html body div#topUtil .menuTop:hover p,html body div#topUtil .menuTop:hover span,html body div#topUtil .menuTop:hover a{color:#fff !important;background:transparent !important}"
 
+
+    ,
+    "/* 문의 헤더: 문의 내용만 정중앙 (행 작성자/작성일 유지) */",
+    "html body div#cont_qna th.listTh{text-align:center !important}",
+    "html body div#cont_qna th.listTh .tk-th-row{display:flex !important;align-items:center !important;justify-content:center !important;width:100% !important;height:100% !important;text-align:center !important}",
+    "html body div#cont_qna th.listTh .tk-th-row>span:first-child:not(.tk-th-mid),html body div#cont_qna th.listTh .tk-th-row>span:last-child:not(.tk-th-mid){display:none !important}",
+    "html body div#cont_qna th.listTh .tk-th-mid{display:block !important;flex:none !important;margin:0 auto !important;text-align:center !important}"
+
   ].join("\n");
   try{
     var st=document.getElementById('tokiya-artmug-theme');
@@ -759,7 +767,7 @@
     var q=document.querySelector('#payment .btn_qna');
     if(q) q.innerHTML=q.innerHTML.replace(/답변(?=<|\d)/g,'답변 ').replace(/답변\s+(<font[^>]*>)\s*(\d+)\s*%\s*(<\/font>)/g,'답변 $1$2%$3').replace(/답변\s+(\d+)\s*%/g,'답변 $1%');
     var qth=document.querySelector('#cont_qna th.listTh');
-    if(qth&&!qth.dataset.tkTh){ qth.dataset.tkTh='1'; qth.innerHTML='<div class="tk-th-row"><span>작성자</span><span class="tk-th-mid">문의 내용</span><span>작성일</span></div>'; }
+    if(qth&&qth.dataset.tkTh!=='2'){ qth.dataset.tkTh='2'; qth.innerHTML='<div class="tk-th-row tk-th-only"><span class="tk-th-mid">문의 내용</span></div>'; }
     var ap=document.querySelector('#cont_qna .answer_per');
     if(ap) ap.innerHTML=ap.innerHTML.replace(/(\d+)\s+%/g,'$1%');
     Array.prototype.forEach.call(document.querySelectorAll('#detailViews>ul.caution'),function(ul){
