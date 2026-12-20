@@ -521,6 +521,22 @@
     "#payment .btn_order{border:1.5px solid transparent !important;box-shadow:none !important}",
     "#payment .btn_order::before,#payment .btn_order::after{content:none !important;display:none !important}",
     "#goodsOrder hr{display:none !important}"
+    ,
+    "/* 문의·후기 톡피 느낌: 라운드 잘림 방지, 그림자 없음 */",
+    "#cont_qna,#cont_after{overflow:visible !important}",
+    "#cont_qna .s_title,#cont_after .s_title{font-family:'Cafe24 Ssurround','Pretendard Variable',Pretendard,sans-serif !important;font-size:30px !important;font-weight:700 !important;line-height:1.25 !important;letter-spacing:-.01em !important;color:#171321 !important;margin:0 0 6px !important}",
+    "#cont_qna table,#cont_after table{border:2px solid #e6dfe8 !important;border-radius:18px !important;border-collapse:separate !important;border-spacing:0 !important;overflow:hidden !important;box-shadow:none !important;background:#fff !important}",
+    "#cont_qna thead tr,#cont_after thead tr{height:52px !important;background:#171321 !important}",
+    "#cont_qna th,#cont_after th{height:52px !important;min-height:52px !important;padding:0 18px !important;background:#171321 !important;color:#fff !important;font-family:'Pretendard Variable',Pretendard,sans-serif !important;font-size:14px !important;font-weight:700 !important;vertical-align:middle !important;border:none !important;box-shadow:none !important}",
+    "#cont_qna thead th:first-child,#cont_after thead th:first-child{border-top-left-radius:16px !important}",
+    "#cont_qna thead th:last-child,#cont_after thead th:last-child{border-top-right-radius:16px !important}",
+    "#cont_qna tbody tr:last-child td:first-child,#cont_after tbody tr:last-of-type td:first-child{border-bottom-left-radius:16px !important}",
+    "#cont_qna tbody tr:last-child td:last-child,#cont_after tbody tr:last-of-type td:last-child{border-bottom-right-radius:16px !important}",
+    "#cont_qna td,#cont_after td{padding-top:16px !important;padding-bottom:16px !important;box-shadow:none !important}",
+    "#cont_qna td.qcontent{padding:16px 18px !important}",
+    "#paging2,#paging3{margin:22px 0 0 !important;gap:8px !important}",
+    "#paging2 .tk-page,#paging3 .tk-page{width:40px !important;min-width:40px !important;max-width:40px !important;height:40px !important;min-height:40px !important;max-height:40px !important;padding:0 !important;border-radius:50% !important;box-shadow:none !important}",
+    "#paging2 .tk-ellipsis,#paging3 .tk-ellipsis{width:24px !important;min-width:24px !important;max-width:24px !important;border:none !important;background:none !important}"
 
   ].join("\n");
   try{
