@@ -815,7 +815,7 @@
       <div data-tokiya="bar"><i id="reqBar"></i></div>
       <div data-tokiya="preview-box" id="previewBox" aria-live="polite"></div>
       <button type="button" data-tokiya="cta" id="copyBtn" disabled>신청 내용 복사하기</button>
-      <a data-tokiya="ghost" href="https://artmug.kr/index.php?channel=view&amp;uid=18486" target="_blank" rel="noopener">아트머그 문의창 열기&nbsp;&nbsp;→</a>
+      <a data-tokiya="ghost" id="openQnaBtn" href="https://artmug.kr/php/qna_write.php?number=18486" target="_blank" rel="noopener">아트머그 문의창 열기&nbsp;&nbsp;→</a>
       <div data-tokiya="copy-msg" id="copyMsg" role="status"></div>
     </div>
   </div>
@@ -1279,6 +1279,22 @@ el('copyBtn').onclick = function(){
     TOKIYA_ROOT.removeChild(ta);
   }
 };
+
+/* 아트머그 문의창 열기: iframe 안에서는 부모 페이지의 원래 문의 버튼을
+   눌러 아트머그 문의창(라이트박스)을 그대로 연다. 단독 실행 시에는
+   링크 주소(문의 작성 페이지)가 새 탭으로 열린다. */
+(function(){
+  var b = el('openQnaBtn');
+  if(!b) return;
+  b.addEventListener('click', function(e){
+    var embedded = false;
+    try{ embedded = window.parent !== window; }catch(err){ embedded = true; }
+    if(!embedded) return;
+    e.preventDefault();
+    try{ window.parent.postMessage({type:'tokiya:open-qna'}, '*'); }catch(err){}
+    b.blur();
+  });
+})();
 
 renderQuote(false);
 renderCal();

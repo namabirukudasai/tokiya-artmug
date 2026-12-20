@@ -126,6 +126,27 @@
     }
   }
 
+  /* 아트머그 문의창 열기: 본문 버튼 클릭 시 부모 페이지의 원래 문의
+     버튼(onclick에 qna_write 포함)을 그대로 눌러 문의창을 연다.
+     버튼을 못 찾으면 아트머그 라이트박스, 그것도 없으면 문의 작성
+     페이지를 새 탭으로 연다. 테마는 건드리지 않는다. */
+  function openQna(){
+    try{
+      var btn = document.querySelector('[onclick*="qna_write"]') ||
+                document.querySelector('.btn_qna') ||
+                document.querySelector('#cont_qna .sBtn1');
+      if(btn){ btn.click(); return; }
+    }catch(e){}
+    try{
+      if(window.pLightBox && window.pLightBox.show){
+        window.pLightBox.show('php/qna_write.php?number=18486','iframe_w','1080','500','문의하기','0');
+        if(window.qnaAlert) window.qnaAlert();
+        return;
+      }
+    }catch(e){}
+    window.open('php/qna_write.php?number=18486', '_blank');
+  }
+
   var ticking = false;
   function schedule(){
     if(ticking) return;
@@ -152,6 +173,8 @@
       modalOpen = !!d.open;
       document.documentElement.style.overflow = d.open ? 'hidden' : '';
       schedule();
+    }else if(d.type === 'tokiya:open-qna'){
+      openQna();
     }else if(d.type === 'tokiya:ready'){
       var fb = document.getElementById('tokiya-fallback');
       if(fb) fb.style.display = 'none';
