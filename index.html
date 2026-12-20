@@ -1841,9 +1841,10 @@ function buildStacks(){
 <style>
 /* iframe 임베드 모드: 고정 요소는 부모 화면 위치(postMessage)로 배치한다 */
 html.tk-embedded,html.tk-embedded body{margin:0;padding:0;background:#fdfbff;overflow:hidden}
-html.tk-embedded #tokiya-page [data-tokiya~="bottom-bar"]{display:none !important} /* 하단바는 부모 페이지에 직접 고정한다(스크롤 동기화 끊김 방지) */
+html.tk-embedded #tokiya-page [data-tokiya~="bottom-bar"]{position:absolute;top:0;bottom:auto;animation:none !important;will-change:transform;transition:none !important}
 html.tk-embedded #tokiya-page [data-tokiya~="pf-modal"]{position:absolute;inset:auto;left:0;right:0}
 html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-box"]{max-height:calc(var(--tk-vh,800px) * .92 - 40px)}
+html.tk-embedded.tk-modal-open #tokiya-page [data-tokiya~="bottom-bar"]{visibility:hidden !important}
 html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:calc(var(--tk-vh,800px) * .68)}
 </style>
 <script>
@@ -1870,15 +1871,31 @@ html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:c
 
   var view = {top:0, height:800};
   var bar = document.getElementById('bottomBar');
+  var pill = document.getElementById('barPill');
   var links = bar ? Array.prototype.slice.call(bar.querySelectorAll('a[data-nav]')) : [];
   var modal = document.getElementById('pfModal');
+  var lockUntil = 0;
+  var spyArmed = false, initialTop = null; /* 기본 활성 작업일정: 실제 스크롤 전까지 스파이 금지 */
   var cachedH = 0, sectionTops = null, checkCard = null, formGrid = null;
-  var gridTop = 0, gridH = 0, cardH = 0, lastVh = 0;
+  var barH = 56, gridTop = 0, gridH = 0, cardH = 0, lastVh = 0, lastBarTop = null, lastBarVis = null, activeLink = null;
 
   function offsetTop(el){
     var y = 0;
     while(el){ y += el.offsetTop || 0; el = el.offsetParent; }
     return y;
+  }
+  function setOn(a, on){
+    var t = (a.getAttribute('data-tokiya') || '').split(/\s+/).filter(Boolean)
+      .filter(function(x){ return x !== 'on'; });
+    if(on) t.push('on');
+    a.setAttribute('data-tokiya', t.join(' '));
+  }
+  function movePill(link){
+    if(!link || !pill) return;
+    activeLink = link;
+    links.forEach(function(a){ setOn(a, a === link); });
+    pill.style.width = link.offsetWidth + 'px';
+    pill.style.transform = 'translateX(' + link.offsetLeft + 'px)';
   }
   function refreshCache(){
     cachedH = docHeight();
@@ -1886,9 +1903,7 @@ html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:c
       var el = document.querySelector(a.getAttribute('href'));
       return el ? offsetTop(el) : Infinity;
     });
-    /* 부모 고정 하단바의 스크롤 스파이·클릭 이동용 섹션 위치 전송 */
-    var topEl = document.getElementById('top');
-    post({type:'tokiya:sections', tops: sectionTops, top: topEl ? offsetTop(topEl) : 0});
+    if(bar) barH = bar.offsetHeight || barH;
     if(root){
       checkCard = root.querySelector('[data-tokiya~="check-card"]');
       formGrid = root.querySelector('[data-tokiya~="form-grid"]');
@@ -1906,6 +1921,20 @@ html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:c
       lastVh = view.height;
       document.documentElement.style.setProperty('--tk-vh', view.height + 'px');
     }
+    if(bar){
+      /* 그림자(14px)가 화면/iframe 경계에서 잘리지 않게 아래 여백 18px.
+         핫패스에서 offsetHeight 등 레이아웃 읽기를 하지 않고, 정수 반올림 없이
+         소수점 위치 그대로 배치해 스크롤과 같은 속도로 움직이게 한다.
+         본문 끝에서는 top이 본문 높이에 묶여 도킹(함께 올라감)된다. */
+      var top = view.top + view.height - barH - 18;
+      var vis = (view.top + view.height < barH + 32) ? 'hidden' : '';
+      top = Math.max(18, Math.min(top, h - barH - 18));
+      if(lastBarTop === null || Math.abs(top - lastBarTop) > 0.01){
+        lastBarTop = top;
+        bar.style.transform = 'translate3d(0,' + top.toFixed(2) + 'px,0)';
+      }
+      if(vis !== lastBarVis){ lastBarVis = vis; bar.style.visibility = vis; }
+    }
     if(modal && !modal.hidden){
       /* 모바일 브라우저 툴바가 접히고 펴지며 실제 보이는 높이가 달라져도
          상하단에 밝은 틈이 생기지 않게, 화면 위아래로 넉넉히 확장해 덮는다.
@@ -1920,6 +1949,17 @@ html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:c
       var y = view.top + 24 - gridTop;
       y = Math.max(0, Math.min(y, max));
       checkCard.style.transform = 'translateY(' + y.toFixed(2) + 'px)';
+    }
+    /* 스크롤 스파이 (포트폴리오 포함). 첫 스크롤 전에는 작업일정 고정 */
+    if(initialTop === null) initialTop = view.top;
+    if(Math.abs(view.top - initialTop) > 4) spyArmed = true;
+    if(spyArmed && Date.now() >= lockUntil && links.length){
+      var line = view.top + view.height * 0.4;
+      var active = null;
+      links.forEach(function(a, i){
+        if(sectionTops && sectionTops[i] <= line) active = a;
+      });
+      if(active && active !== activeLink){ activeLink = active; movePill(active); }
     }
   }
   var ticking = false, placeTicking = false;
@@ -1951,6 +1991,7 @@ html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:c
       var el = id && document.getElementById(id);
       if(el){
         e.preventDefault();
+        if(a.hasAttribute('data-nav')){ spyArmed = true; lockUntil = Date.now() + 1200; movePill(a); }
         post({type:'tokiya:scrollTo', top: Math.max(0, offsetTop(el) - 24)});
       }
     }
@@ -1981,6 +2022,12 @@ html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:c
   window.addEventListener('resize', schedule);
   if(document.fonts && document.fonts.ready) document.fonts.ready.then(schedule);
   [100, 500, 1500, 3000].forEach(function(ms){ setTimeout(schedule, ms); });
+  /* 기본 활성 고정: 작업일정에서 시작 (전환 없이 첫 배치) */
+  if(links.length && pill){
+    pill.style.transition = 'none';
+    movePill(links[0]);
+    requestAnimationFrame(function(){ pill.style.transition = ''; });
+  }
   schedule();
   post({type:'tokiya:ready'});
 })();
