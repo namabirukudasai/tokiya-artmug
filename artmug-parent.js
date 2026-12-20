@@ -5,8 +5,8 @@
 (function(){
   'use strict';
   var CSS=[
+    "@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css');",
     "@font-face{font-family:'Cafe24 Ssurround';src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2105_2@1.0/Cafe24Ssurround.woff') format('woff');font-weight:normal;font-display:swap}",
-    "@font-face{font-family:'Pretendard Variable';font-style:normal;font-display:swap;font-weight:45 920;src:url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/woff2/PretendardVariable.woff2') format('woff2-variations')}",
     ":root{--tk-grad:linear-gradient(90deg,#ff7a59,#ff2e93);--tk-dark:linear-gradient(150deg,#171321,#2a1420);--tk-ink:#171321;--tk-pink:#ff2e93;--tk-line:#e6dfe8;--tk-sub:#8a7f92;--tk-body:#5b5266;--tk-shadow:none;--tk-shadow-dark:none;--tk-border:2px solid var(--tk-line);--tk-radius:18px;--tk-radius-sm:12px;--tk-pill:999px;--tk-font-display:'Cafe24 Ssurround','Pretendard Variable',Pretendard,-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;--tk-font-body:'Pretendard Variable',Pretendard,-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;--tk-fs-title:28px;--tk-fs-head:19px;--tk-fs-body:14px;--tk-fs-small:13px;--tk-fs-xs:11px;--tk-fs-price:28px;--tk-fs-top:15px;--tk-ls-display:.01em;--tk-ls-body:0;--tk-lh-title:1.2;--tk-lh-single:1.2;--tk-lh-body:1.4;--tk-lh-loose:1.5;--tk-lh-price:1.2}",
     /* 0. 기본·상단 바 */
     "html{background:#fdfbff !important}",
@@ -473,12 +473,55 @@
     "#goodsOrder .opBox>div:nth-child(3)>div,#goodsOrder .opBox>div:nth-child(3) li{background:#fff !important;color:#171321 !important}",
     "#goodsOrder .opBox>div:nth-child(3)>div:hover,#goodsOrder .opBox>div:nth-child(3) li:hover{background:#fff0f4 !important;color:#171321 !important}",
     "#goodsOrder .opBox>div:nth-child(3)>div *,#goodsOrder .opBox>div:nth-child(3)>div *:hover,#goodsOrder .opBox>div:nth-child(3) li *,#goodsOrder .opBox>div:nth-child(3) li *:hover{background:transparent !important;color:inherit !important}"
+    ,
+    "/* 검수 수정 3 + 프로필 폰트 명시 */",
+    "#profile>.brief,#profile .after>div,#profile>.contact,#profile .contact ul,#profile .contact a{font-family:var(--tk-font-body) !important}",
+    "#receive_Y,#receive_Y *,#profile .contact>ul:first-child,#profile .contact>ul:first-child *{font-family:var(--tk-font-display) !important}",
+    "#cont_qna table{width:100% !important;max-width:100% !important;table-layout:auto !important;box-sizing:border-box !important}",
+    "#cont_qna th.listTh,#cont_qna td.qcontent{width:100% !important;max-width:100% !important;box-sizing:border-box !important}",
+    "#cont_qna td.qcontent{display:flex !important;align-items:center !important;gap:18px !important}",
+    "#cont_qna td.qcontent>div.left,#cont_qna td.qcontent .click_box{display:contents !important}",
+    "#cont_qna td.qcontent .name{flex:0 0 150px !important;width:150px !important;min-width:150px !important;text-align:left !important;white-space:nowrap !important;word-break:keep-all !important;writing-mode:horizontal-tb !important}",
+    "#cont_qna td.qcontent .title{flex:1 1 auto !important;min-width:0 !important;text-align:center !important;white-space:nowrap !important;word-break:keep-all !important;writing-mode:horizontal-tb !important;overflow:visible !important}",
+    "#cont_qna td.qcontent .title a{display:inline-block !important;white-space:nowrap !important;word-break:keep-all !important;writing-mode:horizontal-tb !important}",
+    "#cont_qna td.qcontent .date{flex:0 0 110px !important;width:110px !important;min-width:110px !important;text-align:right !important;white-space:nowrap !important}",
+    "#cont_after table{width:100% !important;max-width:100% !important;box-sizing:border-box !important;table-layout:fixed !important}",
+    "#cont_after thead,#cont_after thead tr,#cont_after th{background:#171321 !important;background-image:none !important}",
+    "#cont_after th:last-child{display:table-cell !important;width:20px !important;min-width:20px !important;max-width:20px !important;padding:0 !important;background:#171321 !important;border:none !important}",
+    "#cont_after col:last-child{display:table-column !important;width:20px !important}",
+    "#paging2 .tk-arrow-char,#paging3 .tk-arrow-char{display:inline-block !important;font-size:20px !important;line-height:1 !important;font-weight:700 !important;color:inherit !important;background:none !important;border:none !important;padding:0 !important;margin:0 !important}",
+    "#paging2 .tk-page.tk-arrow::after,#paging3 .tk-page.tk-arrow::after{content:none !important;display:none !important}",
+    "#goodsOrder li.cf{gap:8px !important}",
+    "#goodsOrder input.add_price{font-size:11.5px !important;letter-spacing:-.04em !important;padding:0 10px !important}",
+    "#goodsOrder input.add_price::placeholder{font-size:11.5px !important;letter-spacing:-.04em !important}",
+    "#goodsOrder .addBtn{min-width:72px !important;padding:0 14px !important}"
+    ,
+    "/* 프로필 폰트/접수중 강제 표시 */",
+    "#profile>center,#profile center{display:flex !important;flex-direction:column !important;align-items:stretch !important;visibility:visible !important;opacity:1 !important;width:100% !important;box-sizing:border-box !important}",
+    "#receive_Y{display:flex !important;visibility:visible !important;opacity:1 !important;position:static !important;z-index:1 !important;width:100% !important;max-width:100% !important;height:44px !important;min-height:44px !important;margin:0 !important;padding:0 20px !important;align-items:center !important;justify-content:center !important;background:linear-gradient(90deg,#ff7a59,#ff2e93) !important;background-color:#ff2e93 !important;color:#fff !important;border:1.5px solid transparent !important;border-radius:999px !important;font-family:'Cafe24 Ssurround','Pretendard Variable',Pretendard,sans-serif !important;font-size:14px !important;font-weight:700 !important;line-height:1 !important;white-space:nowrap !important;box-sizing:border-box !important;overflow:visible !important}",
+    "#profile>.brief,#profile .after>div,#profile>.contact,#profile .contact ul,#profile .contact a{font-family:'Pretendard Variable',Pretendard,-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif !important}",
+    "#profile .contact>ul:first-child,#profile .contact>ul:first-child *{font-family:'Cafe24 Ssurround','Pretendard Variable',Pretendard,sans-serif !important}"
+    ,
+    "/* 프로필 톡피 비율: 그림자 없음, 패널티 숨김 유지 */",
+    "#profile{padding:36px 28px 30px !important;align-items:center !important}",
+    "#profile .round_face{width:112px !important;height:112px !important;border:2px solid #ff8fab !important;box-shadow:none !important}",
+    "#profile>.nic_name{margin:22px 0 0 !important;font-size:22px !important;line-height:1.35 !important;font-family:'Cafe24 Ssurround','Pretendard Variable',Pretendard,sans-serif !important}",
+    "#profile>.brief{margin:14px 0 0 !important;padding:0 4px !important;font-size:14px !important;line-height:1.85 !important}",
+    "#profile>center,#profile center{margin:26px 0 0 !important;display:flex !important;flex-direction:column !important;align-items:center !important;width:100% !important}",
+    "#receive_Y{width:auto !important;min-width:128px !important;max-width:100% !important;height:38px !important;min-height:38px !important;padding:0 22px !important;font-size:14px !important;align-self:center !important}",
+    "#profile>.after,#profile .after{display:flex !important;flex-direction:row !important;align-items:stretch !important;justify-content:center !important;gap:10px !important;width:100% !important;margin:14px 0 0 !important;padding:0 !important;box-sizing:border-box !important}",
+    "#profile .after>div{flex:1 1 0 !important;width:auto !important;min-width:0 !important;max-width:none !important;height:42px !important;min-height:42px !important;padding:0 12px !important;font-size:13px !important;display:flex !important;align-items:center !important;justify-content:center !important;white-space:nowrap !important;box-shadow:none !important}",
+    "#profile .after>div:last-child{display:none !important}",
+    "#profile .after>div.tk-cash-wrap{flex:1 1 100% !important;background:transparent !important;border:none !important;padding:0 !important;height:auto !important;min-height:0 !important;display:flex !important;gap:10px !important}",
+    "#profile .tk-cash-chip{flex:1 1 0 !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;height:42px !important;min-height:42px !important;padding:0 12px !important;background:#fff !important;border:2px solid #e6dfe8 !important;border-radius:999px !important;font-family:'Pretendard Variable',Pretendard,sans-serif !important;font-size:13px !important;font-weight:600 !important;color:#5b5266 !important;white-space:nowrap !important;box-sizing:border-box !important;box-shadow:none !important}",
+    "#profile>.contact{margin:26px 0 0 !important;padding:22px 18px !important;border-radius:14px !important;width:100% !important;box-sizing:border-box !important;box-shadow:none !important}"
 
   ].join("\n");
   try{
     var st=document.getElementById('tokiya-artmug-theme');
     if(!st){ st=document.createElement("style"); st.id="tokiya-artmug-theme"; (document.head||document.documentElement).appendChild(st); }
     st.textContent=CSS;
+    if(document.fonts&&document.fonts.load){ document.fonts.load('14px "Cafe24 Ssurround"'); document.fonts.load('14px "Pretendard Variable"'); document.fonts.load('700 14px "Pretendard Variable"'); }
   }catch(e){}
 })();
 
@@ -527,7 +570,7 @@
       }
       el.classList.add('tk-page');
       var isArrow=/^[<>\u2039\u203a\u3008\u3009\u25c0\u25b6\u2190\u2192]+$/.test(t)||(!!(el.querySelector&&el.querySelector('img'))&&!/^\d+$/.test(t));
-      if(isArrow){ el.classList.add('tk-arrow'); var firstNum=visible.filter(function(v){return /^\d+$/.test(norm(v));})[0]; el.dataset.tkDir=(firstNum&&visible.indexOf(el)<visible.indexOf(firstNum))?'prev':'next'; }
+      if(isArrow){ el.classList.add('tk-arrow'); var firstNum=visible.filter(function(v){return /^\d+$/.test(norm(v));})[0]; el.dataset.tkDir=(firstNum&&visible.indexOf(el)<visible.indexOf(firstNum))?'prev':'next'; if(!el.querySelector('.tk-arrow-char')){ var sp=document.createElement('span'); sp.className='tk-arrow-char'; sp.textContent=el.dataset.tkDir==='prev'?'\u2039':'\u203a'; el.appendChild(sp); } }
       var disabled=hasToken(el,['pn_page_none','disabled'])||!!(el.querySelector&&el.querySelector('.pn_page_none'));
       if(disabled||(isArrow&&!clickable(el))) el.classList.add('tk-disabled');
       var current=hasToken(el,['on','current','active'])||el.tagName==='B'||el.tagName==='STRONG'||!!(el.querySelector&&el.querySelector('.on,.current,.active,b,strong'))||(/^\d+$/.test(t)&&!clickable(el));
@@ -580,7 +623,8 @@
       });
     });
     Array.prototype.forEach.call(document.querySelectorAll('#cont_qna th.listTh,#cont_qna td.qcontent'),function(el){ el.colSpan=5; });
-    Array.prototype.forEach.call(document.querySelectorAll('#cont_after col:last-child'),function(el){ el.style.width='0'; el.style.display='none'; });
+    Array.prototype.forEach.call(document.querySelectorAll('#cont_after col:last-child'),function(el){ el.style.width='20px'; el.style.display='table-column'; });
+    Array.prototype.forEach.call(document.querySelectorAll('#profile .after>div'),function(el){ if(!el.dataset.tkCash && /현금영수증/.test(el.textContent||'')){ el.dataset.tkCash='1'; el.classList.add('tk-cash-wrap'); el.innerHTML='<span class="tk-cash-chip">현금영수증</span><span class="tk-cash-chip">계산서</span>'; } });
     Array.prototype.forEach.call(document.querySelectorAll('#wrapBody a,#wrapBody button,#wrapBody input,#wrapBody span,#wrapBody div,#wrapBody li'),function(el){
       var t=(el.textContent||el.value||'').trim();
       var hasSameChild=Array.prototype.some.call(el.children||[],function(c){return (c.textContent||c.value||'').trim()===t;});
