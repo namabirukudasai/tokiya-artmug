@@ -1286,6 +1286,11 @@ updateReq();
   /* 로고 칸·맨 위로 칸은 pill 이동 대상에서 제외하고 메뉴 5칸만 움직인다 */
   var links = Array.prototype.slice.call(bar.querySelectorAll('a[data-nav]'));
   var lockUntil = 0;
+  /* 초기 로드 고정: 처음에는 무조건 작업일정(links[0])에서 시작한다.
+     로드 직후 ResizeObserver·폰트·load가 부르는 스크롤 스파이가
+     기준선(화면 40%)만 보고 공지사항으로 덮지 않도록, 초기 구간에는
+     기준 스크롤 위치만 갱신하고 스파이는 실제 스크롤이 생긴 뒤 켠다. */
+  var spyBase = null, spyArmed = false, spyLockUntil = Date.now() + 1500;
   function movePill(link){
     links.forEach(function(a){ tkToggle(a,'on',a === link); });
     pill.style.width = link.offsetWidth + 'px';
@@ -1294,6 +1299,7 @@ updateReq();
   function current(){ return bar.querySelector('a[data-tokiya~="on"]') || links[0]; }
   links.forEach(function(a){
     a.addEventListener('click', function(){
+      spyArmed = true;
       lockUntil = Date.now() + 1000;
       movePill(a);
     });
@@ -1320,7 +1326,10 @@ updateReq();
   function onScroll(){
     ticking = false;
     dockBar();
-    if(Date.now() < lockUntil) return;
+    if(Date.now() < spyLockUntil){ spyBase = window.scrollY; return; }
+    if(spyBase === null) spyBase = window.scrollY;
+    if(Math.abs(window.scrollY - spyBase) > 8) spyArmed = true;
+    if(!spyArmed || Date.now() < lockUntil) return;
     var line = window.scrollY + window.innerHeight * 0.4;
     var active = null;
     spy.forEach(function(x){
@@ -1344,7 +1353,7 @@ updateReq();
   /* 기본 활성: 아무것도 선택하지 않은 상태에서는 작업일정에 불이 들어와 있다.
      첫 배치는 전환 없이 바로 놓고, 이후 스크롤·클릭 이동부터 알약이 미끄러진다 */
   pill.style.transition = 'none';
-  movePill(current());
+  movePill(links[0]); /* 기본 활성 고정: 작업일정 */
   requestAnimationFrame(function(){ pill.style.transition = ''; });
   dockBar();
 })();
@@ -1820,6 +1829,10 @@ html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:c
   var links = bar ? Array.prototype.slice.call(bar.querySelectorAll('a[data-nav]')) : [];
   var modal = document.getElementById('pfModal');
   var lockUntil = 0;
+  /* 초기 로드 고정(임베드): 첫 뷰포트 메시지가 올 때 이미 기준선이
+     공지사항을 지나 있어도 작업일정에서 시작한다. 초기 구간에는
+     기준 위치만 갱신하고, 실제 스크롤로 위치가 바뀐 뒤 스파이를 켠다. */
+  var spyBaseTop = null, spyArmed = false, spyLockUntil = 0;
 
   function offsetTop(el){
     var y = 0;
@@ -1864,7 +1877,7 @@ html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:c
       }
     }
     /* 스크롤 스파이 (포트폴리오 포함) */
-    if(Date.now() >= lockUntil && links.length){
+    if(spyArmed && Date.now() >= lockUntil && links.length){
       var line = view.top + view.height * 0.4;
       var active = null;
       links.forEach(function(a){
@@ -1888,6 +1901,9 @@ html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:c
     if(d.type === 'tokiya:viewport'){
       view.top = +d.top || 0;
       view.height = +d.height || view.height;
+      if(spyBaseTop === null){ spyBaseTop = view.top; spyLockUntil = Date.now() + 1500; }
+      else if(Date.now() < spyLockUntil){ spyBaseTop = view.top; }
+      else if(Math.abs(view.top - spyBaseTop) > 8){ spyArmed = true; }
       schedule();
     }
   });
@@ -1900,7 +1916,7 @@ html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:c
       var el = id && document.getElementById(id);
       if(el){
         e.preventDefault();
-        if(a.hasAttribute('data-nav')){ lockUntil = Date.now() + 1200; movePill(a); }
+        if(a.hasAttribute('data-nav')){ spyArmed = true; lockUntil = Date.now() + 1200; movePill(a); }
         post({type:'tokiya:scrollTo', top: Math.max(0, offsetTop(el) - 24)});
       }
     }
@@ -1931,6 +1947,12 @@ html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:c
   window.addEventListener('resize', schedule);
   if(document.fonts && document.fonts.ready) document.fonts.ready.then(schedule);
   [100, 500, 1500, 3000].forEach(function(ms){ setTimeout(schedule, ms); });
+  /* 기본 활성 고정: 작업일정에서 시작 (전환 없이 첫 배치) */
+  if(links.length && pill){
+    pill.style.transition = 'none';
+    movePill(links[0]);
+    requestAnimationFrame(function(){ pill.style.transition = ''; });
+  }
   schedule();
   post({type:'tokiya:ready'});
 })();
