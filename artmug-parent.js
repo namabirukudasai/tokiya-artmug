@@ -431,7 +431,15 @@
     "#footer #copyText li{display:flex !important;flex-wrap:wrap !important;align-items:center !important;gap:2px 10px !important;height:auto !important;min-height:0 !important;margin:0 0 4px !important;padding:0 !important;line-height:1.75 !important;float:none !important;clear:both !important;position:static !important}",
     "#footer #copyText li>div,#footer #copyText .left{float:none !important;position:static !important;height:auto !important;margin:0 !important;padding:0 !important;line-height:1.75 !important}",
     "#footer #copyMenu{height:auto !important;line-height:1.7 !important;margin-bottom:12px !important}",
-    "#footer .copyr{margin-top:10px !important;line-height:1.7 !important}"
+    "#footer .copyr{margin-top:10px !important;line-height:1.7 !important}",
+    "/* 드롭다운 모서리 삐져나옴 방지: 내부 div 원본 테두리 제거 */",
+    "#goodsOrder .opBox{overflow:visible !important;background-clip:padding-box !important}",
+    "#goodsOrder .opBox>div:first-of-type,#goodsOrder .opBox>div:nth-child(2){border:none !important;outline:none !important;box-shadow:none !important;background:transparent !important;background-image:none !important;margin:0 !important;box-sizing:border-box !important}",
+    "#goodsOrder .opBox>div:first-of-type{border-radius:12px 0 0 12px !important;overflow:hidden !important}",
+    "#goodsOrder .opBox>div:nth-child(2){border-radius:0 12px 12px 0 !important;overflow:hidden !important}",
+    "#goodsOrder .opBox>div:first-of-type *,#goodsOrder .opBox>div:nth-child(2) *{border:none !important;outline:none !important;box-shadow:none !important;background:transparent !important;background-image:none !important}",
+    "#goodsOrder .opBox>div:nth-child(3){left:-2px !important;right:-2px !important;overflow:hidden !important;background-clip:padding-box !important}",
+    "#goodsOrder .opBox>div:nth-child(3)>div,#goodsOrder .opBox li{border:none !important;outline:none !important;box-shadow:none !important;margin:0 !important;box-sizing:border-box !important}"
 
 
   ].join("\n");
