@@ -622,7 +622,7 @@
 #tokiya-page [data-tokiya~="pf-modal"]{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;padding:20px;box-sizing:border-box}
 #tokiya-page [data-tokiya~="pf-modal"][data-tokiya~="open"]{display:flex}
 #tokiya-page:has([data-tokiya~="pf-modal"][data-tokiya~="open"]) [data-tokiya~="bottom-bar"]{visibility:hidden}
-#tokiya-page [data-tokiya~="pf-modal-bg"]{position:absolute;inset:0;background:rgba(15,11,24,.82);backdrop-filter:blur(4px)}
+#tokiya-page [data-tokiya~="pf-modal-bg"]{position:absolute;inset:0;background:rgba(10,7,18,.97);backdrop-filter:blur(4px)}
 #tokiya-page [data-tokiya~="pf-modal-box"]{position:relative;z-index:1;width:min(960px,100%);max-width:960px;margin:0 auto;max-height:calc(92vh - 40px);overflow:auto;scrollbar-width:none;-ms-overflow-style:none;background:#fff;border:1.5px solid #e6dfe8;border-radius:14px;box-shadow:0 10px 24px rgba(23,19,33,.28);padding:20px;box-sizing:border-box;text-align:left;box-shadow:0 24px 60px rgba(0,0,0,.35)}
 #tokiya-page [data-tokiya~="pf-modal-box"]::-webkit-scrollbar{display:none}
 #tokiya-page [data-tokiya~="pf-modal-head"]{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:14px}
@@ -1881,8 +1881,12 @@ html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:c
       document.documentElement.style.setProperty('--tk-vh', view.height + 'px');
     }
     if(modal && !modal.hidden){
-      modal.style.top = Math.max(0, view.top) + 'px';
-      modal.style.height = Math.round(view.height) + 'px';
+      /* 모바일 브라우저 툴바가 접히고 펴지며 실제 보이는 높이가 달라져도
+         상하단에 밝은 틈이 생기지 않게, 화면 위아래로 넉넉히 확장해 덮는다.
+         대칭 확장이라 박스는 화면 중앙 그대로 유지된다. */
+      var over = Math.max(240, Math.round(view.height * 0.3));
+      modal.style.top = Math.round(view.top - over) + 'px';
+      modal.style.height = Math.round(view.height + over * 2) + 'px';
     }
     /* 문의 요약 따라오기 (PC): 오프셋은 refreshCache에서 캐시한 값만 사용 */
     if(window.innerWidth >= 900 && checkCard && formGrid){

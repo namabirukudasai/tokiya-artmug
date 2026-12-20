@@ -18,10 +18,11 @@
     var f = frame();
     if(!f || !f.contentWindow) return;
     var r = f.getBoundingClientRect();
+    var vv = window.visualViewport;
     f.contentWindow.postMessage({
       type:'tokiya:viewport',
-      top: -r.top,
-      height: window.innerHeight || document.documentElement.clientHeight
+      top: -r.top + (vv ? vv.offsetTop : 0),
+      height: (vv && vv.height) || window.innerHeight || document.documentElement.clientHeight
     }, ORIGIN);
   }
 
@@ -173,6 +174,8 @@
       modalOpen = !!d.open;
       document.documentElement.style.overflow = d.open ? 'hidden' : '';
       schedule();
+      /* 모달이 열리며 모바일 툴바가 접히면 보이는 높이가 바뀌므로 다시 보낸다 */
+      if(d.open){ setTimeout(schedule, 120); setTimeout(schedule, 400); }
     }else if(d.type === 'tokiya:open-qna'){
       openQna();
     }else if(d.type === 'tokiya:ready'){
@@ -183,6 +186,10 @@
     }
   });
   window.addEventListener('scroll', schedule, {passive:true});
+  if(window.visualViewport){
+    window.visualViewport.addEventListener('resize', schedule);
+    window.visualViewport.addEventListener('scroll', schedule);
+  }
   window.addEventListener('resize', function(){
     schedule();
     if(activeLink) movePill(activeLink, true);
