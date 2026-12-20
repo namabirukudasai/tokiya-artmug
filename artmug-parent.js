@@ -558,6 +558,18 @@
     "#goods_head .making,#goods_head .goods_num{display:inline-flex !important;align-items:baseline !important;margin:0 !important;padding:0 !important;line-height:1.3 !important;vertical-align:baseline !important;float:none !important}",
     "#goods_head .goods_num{margin-left:auto !important;text-align:right !important}",
     "#goods_head .goods_title{flex:1 1 100% !important;margin:6px 0 0 !important;line-height:1.25 !important}"
+    ,
+    "/* 프로필 블랙 테마 (챌린저 패키지 느낌) */",
+    "#profile{background:linear-gradient(150deg,#171321,#2a1420) !important;background-color:#171321 !important;border:2px solid #171321 !important;color:#fff !important;box-shadow:none !important}",
+    "#profile>.nic_name,#profile>.nic_name a{color:#fff !important}",
+    "#profile>.brief{color:#d9d2e3 !important}",
+    "#profile .round_face{border:2px solid #ff8fab !important;box-shadow:none !important}",
+    "#profile .tk-cash-chip,#profile .after>div{background:rgba(255,255,255,.06) !important;border:2px solid rgba(255,255,255,.28) !important;color:#fff !important;box-shadow:none !important}",
+    "#profile .after>div.tk-cash-wrap{background:transparent !important;border:none !important}",
+    "#profile>.contact{background:rgba(255,46,147,.12) !important;border:2px solid rgba(255,143,171,.45) !important;color:#f3eaf6 !important;box-shadow:none !important}",
+    "#profile .contact ul,#profile .contact a{color:#f3eaf6 !important}",
+    "#profile .contact>ul:first-child{color:#ff8fab !important}",
+    "#profile .icon_wish img{filter:none !important}"
 
   ].join("\n");
   try{
