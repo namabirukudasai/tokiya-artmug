@@ -777,11 +777,11 @@
   function fixText(){
     fixWish();
     var q=document.querySelector('#payment .btn_qna');
-    if(q) q.innerHTML=q.innerHTML.replace(/답변(?=<|\d)/g,'답변 ').replace(/답변\s+(<font[^>]*>)\s*(\d+)\s*%\s*(<\/font>)/g,'답변 $1$2%$3').replace(/답변\s+(\d+)\s*%/g,'답변 $1%');
+    if(q){var _qh=q.innerHTML.replace(/답변(?=<|\d)/g,'답변 ').replace(/답변\s+(<font[^>]*>)\s*(\d+)\s*%\s*(<\/font>)/g,'답변 $1$2%$3').replace(/답변\s+(\d+)\s*%/g,'답변 $1%'); if(_qh!==q.innerHTML) q.innerHTML=_qh; }
     var qth=document.querySelector('#cont_qna th.listTh');
     if(qth&&qth.dataset.tkTh!=='2'){ qth.dataset.tkTh='2'; qth.innerHTML='<div class="tk-th-row tk-th-only"><span class="tk-th-mid">문의 내용</span></div>'; }
     var ap=document.querySelector('#cont_qna .answer_per');
-    if(ap) ap.innerHTML=ap.innerHTML.replace(/(\d+)\s+%/g,'$1%');
+    if(ap){var _ah=ap.innerHTML.replace(/(\d+)\s+%/g,'$1%'); if(_ah!==ap.innerHTML) ap.innerHTML=_ah; }
     Array.prototype.forEach.call(document.querySelectorAll('#detailViews>ul.caution'),function(ul){
       Array.prototype.forEach.call(ul.childNodes,function(n){
         if(n.nodeType===3) n.nodeValue=n.nodeValue.replace(/\s*:\s*/g,': ');
@@ -799,7 +799,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('#wrapBody a,#wrapBody button,#wrapBody input,#wrapBody span,#wrapBody div,#wrapBody li'),function(el){
       var t=(el.textContent||el.value||'').trim();
       var hasSameChild=Array.prototype.some.call(el.children||[],function(c){return (c.textContent||c.value||'').trim()===t;});
-      if(/^(작품\s*수정|목록|목록보기)$/.test(t)&&!hasSameChild){
+      if(/^(작품\s*수정|목록|목록보기)$/.test(t)&&!hasSameChild&&!el.dataset.tkPill){ el.dataset.tkPill='1';
         el.style.cssText+=';background-image:none !important;appearance:none !important;-webkit-appearance:none !important;box-shadow:none !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;min-height:34px !important;padding:0 14px !important;background:#fff !important;color:#171321 !important;border:2px solid #e6dfe8 !important;border-radius:999px !important;font-size:12px !important;font-weight:700 !important;line-height:1.2 !important;text-decoration:none !important;vertical-align:middle !important;box-sizing:border-box !important';
       }
     });
@@ -807,18 +807,7 @@
   function run(){ fixPaging('paging2'); fixPaging('paging3'); fixTags(); fixBadge(); fixText(); }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',run); else run();
   [300,1000,2500,5000].forEach(function(ms){ setTimeout(run,ms); });
-  try{
-    var bs=document.getElementById('badge_sum');
-    if(bs&&window.MutationObserver) new MutationObserver(fixBadge).observe(bs,{childList:true,subtree:true,characterData:true});
-    ['list_qna','list_after'].forEach(function(id){
-      var box=document.getElementById(id); if(!box||!window.MutationObserver) return;
-      new MutationObserver(function(){ fixText(); }).observe(box,{childList:true,subtree:true});
-    });
-    ['paging2','paging3'].forEach(function(id){
-      var box=document.getElementById(id); if(!box||!window.MutationObserver) return;
-      new MutationObserver(function(){ fixPaging(id); }).observe(box,{childList:true,subtree:true});
-    });
-  }catch(e){}
+  /* 옵저버 제거: fixText/fixPaging이 관찰 대상 DOM을 수정해 무한 루프 발생 */
 })();
 
 /* TOKIYA iframe 연동: 높이 자동 조절, 부모 화면 위치 전달, 앵커 스크롤, 모달 스크롤 잠금.
