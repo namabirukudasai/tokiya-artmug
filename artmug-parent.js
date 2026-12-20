@@ -515,6 +515,12 @@
     "#profile .after>div.tk-cash-wrap{flex:1 1 100% !important;background:transparent !important;border:none !important;padding:0 !important;height:auto !important;min-height:0 !important;display:flex !important;gap:10px !important}",
     "#profile .tk-cash-chip{flex:1 1 0 !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;height:42px !important;min-height:42px !important;padding:0 12px !important;background:#fff !important;border:2px solid #e6dfe8 !important;border-radius:999px !important;font-family:'Pretendard Variable',Pretendard,sans-serif !important;font-size:13px !important;font-weight:600 !important;color:#5b5266 !important;white-space:nowrap !important;box-sizing:border-box !important;box-shadow:none !important}",
     "#profile>.contact{margin:26px 0 0 !important;padding:22px 18px !important;border-radius:14px !important;width:100% !important;box-sizing:border-box !important;box-shadow:none !important}"
+    ,
+    "/* 주문 버튼 아래 가로 줄 제거 */",
+    "#goodsOrder form,#goodsOrder .orderInp,#payment,#payment>ul,#payment>ul:last-child{border:none !important;border-top:none !important;border-bottom:none !important;background-image:none !important;box-shadow:none !important}",
+    "#payment .btn_order{border:1.5px solid transparent !important;box-shadow:none !important}",
+    "#payment .btn_order::before,#payment .btn_order::after{content:none !important;display:none !important}",
+    "#goodsOrder hr{display:none !important}"
 
   ].join("\n");
   try{
