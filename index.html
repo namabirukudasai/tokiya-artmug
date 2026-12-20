@@ -2006,6 +2006,13 @@ html.tk-embedded.tk-email,html.tk-embedded.tk-email body{overflow:auto}
 html.tk-embedded #tokiya-page [data-tokiya~="bottom-bar"]{position:absolute;top:0;bottom:auto;animation:none !important;will-change:transform;transition:none !important;transform:translate3d(0,0,0);-webkit-backface-visibility:hidden;backface-visibility:hidden}
 html.tk-embedded #tokiya-page [data-tokiya~="pf-modal"]{position:absolute;inset:auto;left:0;right:0}
 html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-box"]{max-height:calc(var(--tk-vh,800px) * .88 - 40px);margin:auto}
+/* 모바일(<900px) 아트머그 임베드에서는 부모 고정 바가 대신 표시되므로
+   본문 바를 숨긴다. 부모가 mobileBar를 보내지 않는 옛 환경에서는
+   tk-child-bar가 붙어 본문 바가 다시 보인다. 메일 버전은 제외. */
+@media(max-width:899px){
+html.tk-embedded:not(.tk-email) #tokiya-page [data-tokiya~="bottom-bar"]{visibility:hidden}
+html.tk-embedded.tk-child-bar #tokiya-page [data-tokiya~="bottom-bar"]{visibility:visible !important}
+}
 html.tk-embedded.tk-modal-open #tokiya-page [data-tokiya~="bottom-bar"]{visibility:hidden !important}
 html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:calc(var(--tk-vh,800px) * .68)}
 </style>
@@ -2071,6 +2078,8 @@ html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:c
     var g = pillGeom && pillGeom[links.indexOf(link)];
     pill.style.width = (g ? g.w : link.offsetWidth) + 'px';
     pill.style.transform = 'translate3d(' + (g ? g.x : link.offsetLeft) + 'px,0,0)';
+    /* 모바일 부모 고정 바의 pill도 같은 섹션으로 움직인다 */
+    if(!emailMode) post({type:'tokiya:nav', id:(link.getAttribute('href') || '').slice(1)});
   }
   function refreshCache(){
     cachedH = docHeight();
@@ -2208,8 +2217,17 @@ html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:c
   window.addEventListener('message', function(e){
     if(!emailMode && e.origin !== 'https://artmug.kr' && e.origin !== 'https://m.artmug.kr') return;
     var d = e.data || {};
-    if(d.type === 'tokiya:viewport'){
+    if(d.type === 'tokiya:goto' && d.id){
+      var gel = document.getElementById(d.id);
+      if(gel){
+        spyArmed = true; lockUntil = Date.now() + 1200;
+        links.forEach(function(a){ if(a.getAttribute('href') === '#' + d.id) movePill(a); });
+        post({type:'tokiya:scrollTo', top: Math.max(0, offsetTop(gel) - 24)});
+      }
+    }else if(d.type === 'tokiya:viewport'){
       parentCoop = true;
+      /* 부모 고정 바가 있으면 본문 바 숨김(CSS), 없으면 본문 바 표시 */
+      document.documentElement.classList.toggle('tk-child-bar', !d.mobileBar);
       view.top = +d.top || 0;
       view.height = +d.height || view.height;
       view.layoutHeight = +d.layoutHeight || 0;

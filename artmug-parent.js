@@ -3,11 +3,12 @@
    원래 아트머그 모습 그대로 둔다. 이 파일은 상세페이지 본문(iframe) 연동만 한다:
    높이 자동 조절, 부모 화면 위치 전달, 앵커 스크롤, 모달 스크롤 잠금,
    본문 표시 보장, 휴대폰 PC 경로 -> 모바일 페이지 이동.
-   하단바는 본문(iframe) 안에 있고, 부모 화면 위치를 받아 자식이 배치한다. */
+   하단바는 PC에서 본문(iframe) 안에 있고, 모바일(좁은 뷰포트)에서는
+   부모 페이지에 fixed로 붙여 스크롤과 합성 스레드에서 같이 움직인다. */
 
 /* TOKIYA iframe 연동: 높이 자동 조절, 부모 화면 위치 전달, 앵커 스크롤, 모달 스크롤 잠금.
-   하단바는 원래대로 본문(iframe) 안에 두고, 부모가 스크롤 위치를 postMessage로
-   보내면 자식이 프레임당 1회(rAF) 배치한다. */
+   PC 하단바는 본문(iframe) 안에 두고 부모가 스크롤 위치를 postMessage로 보내면
+   자식이 배치한다. 모바일 하단바는 아래 부모 고정 바가 담당한다. */
 (function(){
   'use strict';
   var ORIGIN = 'https://namabirukudasai.github.io';
@@ -30,7 +31,7 @@
     }
   }
   grantAutoplay();
-  var lastTop = null, lastHeight = null, lastLayout = null, lastFrame = null;
+  var lastTop = null, lastHeight = null, lastLayout = null, lastFrame = null, lastMobile = null;
   /* 모바일 스크롤 핫패스에서 getBoundingClientRect()를 읽으면 부모 페이지
      레이아웃을 강제로 동기화해 프레임이 떨어진다. iframe 문서상 위치/높이는
      캐시해두고(로드·리사이즈·높이 변경·주기 점검 때만 갱신), 스크롤 때는
@@ -55,9 +56,120 @@
        보내 자식이 모달·하단바를 iframe 경계 안에서 배치하게 한다. */
     var layoutHeight = window.innerHeight || document.documentElement.clientHeight || height;
     var frameHeight = frameHeightCache;
-    if(top === lastTop && height === lastHeight && layoutHeight === lastLayout && frameHeight === lastFrame) return;
-    lastTop = top; lastHeight = height; lastLayout = layoutHeight; lastFrame = frameHeight;
-    f.contentWindow.postMessage({type:'tokiya:viewport', top:top, height:height, layoutHeight:layoutHeight, frameHeight:frameHeight}, ORIGIN);
+    var mobileBar = isMobileBar();
+    if(top === lastTop && height === lastHeight && layoutHeight === lastLayout && frameHeight === lastFrame && mobileBar === lastMobile) return;
+    lastTop = top; lastHeight = height; lastLayout = layoutHeight; lastFrame = frameHeight; lastMobile = mobileBar;
+    f.contentWindow.postMessage({type:'tokiya:viewport', top:top, height:height, layoutHeight:layoutHeight, frameHeight:frameHeight, mobileBar:mobileBar}, ORIGIN);
+  }
+
+
+  /* 모바일 부모 고정 하단바: 본문 안 바를 postMessage로 옮기는 방식은
+     스크롤보다 한 프레임 늦어 모바일에서 끊긴다. 좁은 뷰포트(<900px,
+     아트머그 모바일 페이지 포함)에서는 바를 부모 페이지에 position:fixed로
+     붙여 합성 스레드에서 스크롤과 같이 움직이게 하고, 자식 바는 숨긴다
+     (viewport 메시지의 mobileBar 플래그). PC에서는 부모 바를 숨기고
+     본문 바를 그대로 쓴다. 메일 버전 홈페이지 임베드는 이 스크립트를
+     쓰지 않으므로 부모 바가 뜨지 않는다. */
+  function isMobileBar(){ return (window.innerWidth || 9999) < 900; }
+  var parentBar = null, parentPill = null, parentLinks = [], parentActive = 'schedule';
+  var modalOpen = false, lastBarShift = null, lastBarVis = null, lastBarDisplay = null;
+  function ensureParentBar(){
+    if(parentBar || !document.body) return;
+    if(document.getElementById('tk-parent-bar')){ parentBar = document.getElementById('tk-parent-bar'); return; }
+    var style = document.createElement('style');
+    style.id = 'tk-parent-bar-style';
+    style.textContent =
+      '#tk-parent-bar{position:fixed;left:16px;right:16px;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),0px));' +
+      'background:#111;color:#fff;border-radius:999px;padding:5px;display:none;' +
+      'grid-template-columns:repeat(5,minmax(0,1fr)) 38px;grid-template-rows:40px;align-items:center;' +
+      'overflow:hidden;white-space:nowrap;text-align:center;font-size:10.5px;font-weight:700;letter-spacing:-.06em;' +
+      'font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Malgun Gothic",sans-serif;' +
+      'max-width:680px;margin:0 auto;box-shadow:0 6px 14px rgba(23,19,33,.28);z-index:9999}' +
+      '#tk-parent-bar a{color:#fff;text-decoration:none;padding:0;border-radius:999px;display:flex;align-items:center;' +
+      'justify-content:center;height:40px;min-height:40px;min-width:0;overflow:hidden;line-height:1;position:relative;' +
+      'z-index:1;white-space:nowrap;-webkit-tap-highlight-color:transparent}' +
+      '#tk-parent-bar a[data-tk-top]{background:rgba(255,255,255,.08);align-self:center;min-height:38px;height:38px}' +
+      '#tk-parent-bar a[data-tk-top] span{color:#ff8fab;font-size:16px;line-height:1;font-weight:800}' +
+      '#tk-parent-pill{position:absolute;top:5px;left:0;height:calc(100% - 10px);border-radius:999px;' +
+      'background:linear-gradient(90deg,#ff7a59,#ff2e93);z-index:0;pointer-events:none;' +
+      'transition:transform .5s cubic-bezier(.65,0,.25,1.15)}' +
+      '@media(max-width:380px){#tk-parent-bar{font-size:10px}}' +
+      '@media(prefers-reduced-motion:reduce){#tk-parent-pill{transition:none}}';
+    document.head.appendChild(style);
+    var nav = document.createElement('nav');
+    nav.id = 'tk-parent-bar';
+    nav.setAttribute('aria-label', 'TOKIYA 메뉴');
+    var pill = document.createElement('span');
+    pill.id = 'tk-parent-pill';
+    pill.setAttribute('aria-hidden', 'true');
+    nav.appendChild(pill);
+    [['schedule','작업일정'],['notice','공지사항'],['quote','견적확인'],['inquiry','문의양식'],['portfolio','포트폴리오']].forEach(function(item){
+      var a = document.createElement('a');
+      a.href = '#';
+      a.setAttribute('data-tk-target', item[0]);
+      a.textContent = item[1];
+      nav.appendChild(a);
+    });
+    var top = document.createElement('a');
+    top.href = '#';
+    top.setAttribute('data-tk-target', 'top');
+    top.setAttribute('data-tk-top', '');
+    top.setAttribute('aria-label', '맨 위로');
+    var arrow = document.createElement('span');
+    arrow.setAttribute('aria-hidden', 'true');
+    arrow.textContent = '↑';
+    top.appendChild(arrow);
+    nav.appendChild(top);
+    document.body.appendChild(nav);
+    parentBar = nav;
+    parentPill = pill;
+    parentLinks = Array.prototype.slice.call(nav.querySelectorAll('a[data-tk-target]'));
+    parentLinks.forEach(function(a){
+      a.addEventListener('click', function(e){
+        e.preventDefault();
+        var id = a.getAttribute('data-tk-target');
+        if(id !== 'top') setParentActive(id);
+        var f = frame();
+        if(f && f.contentWindow) f.contentWindow.postMessage({type:'tokiya:goto', id:id}, ORIGIN);
+        a.blur();
+      });
+    });
+    parentPill.style.transition = 'none';
+    setParentActive(parentActive);
+    requestAnimationFrame(function(){ if(parentPill) parentPill.style.transition = ''; });
+  }
+  function setParentActive(id){
+    parentActive = id;
+    if(!parentBar || !parentPill) return;
+    var link = null;
+    parentLinks.forEach(function(a){ if(a.getAttribute('data-tk-target') === id) link = a; });
+    if(!link) return;
+    parentPill.style.width = link.offsetWidth + 'px';
+    parentPill.style.transform = 'translate3d(' + link.offsetLeft + 'px,0,0)';
+  }
+  /* 고정 바의 표시/도킹만 스크롤 때 계산한다. 평소 스크롤에서는 값이
+     바뀌지 않아 스타일을 건드리지 않으므로 합성 스레드 고정 그대로다.
+     본문 끝에 닿으면 도킹 이동량만큼 위로 올려 문의 및 답변 영역과
+     겹치지 않게 하고, 본문에 닿기 전에는 숨긴다. */
+  function updateParentBar(){
+    ensureParentBar();
+    if(!parentBar) return;
+    var display = isMobileBar() ? 'grid' : 'none';
+    if(display !== lastBarDisplay){ lastBarDisplay = display; parentBar.style.display = display; }
+    if(display === 'none') return;
+    if(frameDocTop === null) refreshFrameCache();
+    var vv = window.visualViewport;
+    var vh = (vv && vv.height) || window.innerHeight || document.documentElement.clientHeight;
+    var scrollY = window.scrollY || window.pageYOffset || 0;
+    var viewTop = scrollY - frameDocTop + (vv ? vv.offsetTop : 0);
+    var vis = (modalOpen || viewTop + vh < 88) ? 'hidden' : 'visible';
+    var frameBottomDoc = frameDocTop + frameHeightCache;
+    var shift = Math.min(0, Math.round(frameBottomDoc - scrollY - vh));
+    if(vis !== lastBarVis){ lastBarVis = vis; parentBar.style.visibility = vis; }
+    if(shift !== lastBarShift){
+      lastBarShift = shift;
+      parentBar.style.transform = shift ? 'translate3d(0,' + shift + 'px,0)' : '';
+    }
   }
 
   /* 아트머그 문의창 열기: 문의 작성 페이지로 이동한다.
@@ -94,7 +206,7 @@
   function schedule(){
     if(ticking) return;
     ticking = true;
-    requestAnimationFrame(function(){ ticking = false; grantAutoplay(); refreshFrameCache(); sendViewport(); });
+    requestAnimationFrame(function(){ ticking = false; grantAutoplay(); refreshFrameCache(); sendViewport(); updateParentBar(); setParentActive(parentActive); });
   }
   window.addEventListener('message', function(e){
     if(e.origin !== ORIGIN) return;
@@ -107,7 +219,11 @@
     }else if(d.type === 'tokiya:scrollTo' && f){
       var y = f.getBoundingClientRect().top + (window.scrollY || window.pageYOffset || 0) + (+d.top || 0);
       window.scrollTo({top:y, behavior:'smooth'});
+    }else if(d.type === 'tokiya:nav'){
+      if(d.id) setParentActive(d.id);
     }else if(d.type === 'tokiya:modal'){
+      modalOpen = !!d.open;
+      updateParentBar();
       if(d.open) alignFrameBottom(f);
       document.documentElement.style.overflow = d.open ? 'hidden' : '';
       if(!d.open && savedScrollY !== null){
@@ -127,10 +243,11 @@
   });
   /* 스크롤은 rAF를 거치지 않고 즉시 보낸다. 부모 rAF + 자식 rAF로 두 프레임
      늦던 하단바 배치를 한 프레임으로 줄인다 (자식이 프레임당 1회로 합친다). */
-  window.addEventListener('scroll', sendViewport, {passive:true});
+  function onParentScroll(){ sendViewport(); updateParentBar(); }
+  window.addEventListener('scroll', onParentScroll, {passive:true});
   if(window.visualViewport){
     window.visualViewport.addEventListener('resize', schedule);
-    window.visualViewport.addEventListener('scroll', sendViewport, {passive:true});
+    window.visualViewport.addEventListener('scroll', onParentScroll, {passive:true});
   }
   /* iframe 위쪽 아트머그 콘텐츠 높이가 바뀌면 캐시한 문서 위치가 어긋나므로
      스크롤과 무관하게 주기적으로만 다시 재고, 바뀐 경우에만 전송한다 */
@@ -180,13 +297,13 @@
       if(!document.getElementById('tokiya-frame')) return;
       var stray = document.querySelectorAll('#bottomBar, [data-tokiya~="bottom-bar"]');
       Array.prototype.forEach.call(stray, function(el){
-        if(el.id !== 'tokiya-frame') el.style.setProperty('display','none','important');
+        if(el.id !== 'tokiya-frame' && el.id !== 'tk-parent-bar') el.style.setProperty('display','none','important');
       });
       var links = document.querySelectorAll('a[href="#schedule"]');
       Array.prototype.forEach.call(links, function(a){
         if((a.textContent || '').trim() !== '작업일정') return;
         var box = a.parentElement;
-        if(box && /공지사항/.test(box.textContent || '') && /포트폴리오/.test(box.textContent || '')){
+        if(box && box.id !== 'tk-parent-bar' && /공지사항/.test(box.textContent || '') && /포트폴리오/.test(box.textContent || '')){
           box.style.setProperty('display','none','important');
         }
       });
