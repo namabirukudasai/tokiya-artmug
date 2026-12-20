@@ -647,7 +647,23 @@
     "html body div#goods_head{position:relative !important}",
     "html body div#goods_head .goods_title{padding-right:190px !important;box-sizing:border-box !important}",
     "html body div#goods_head .tk-head-btns{position:absolute !important;right:0 !important;top:36px !important;display:flex !important;align-items:center !important;justify-content:flex-end !important;gap:8px !important;margin:0 !important;padding:0 !important;z-index:6 !important;float:none !important;clear:none !important}",
-    "html body div#goods_head .tk-head-btns>*{flex:none !important;float:none !important;margin:0 !important}"
+    "html body div#goods_head .tk-head-btns>*{flex:none !important;float:none !important;margin:0 !important}",
+    "/* 검수+프로필 최종: 칩 가독성/호버 제거/배지/간격/화살표/접수중/연락처 */",
+    "html body div#profile div.after span.tk-cash-chip,html body div#profile div.after>div:not(.tk-cash-wrap){background:#fff !important;background-color:#fff !important;background-image:none !important;color:#171321 !important;border:2px solid #ff8fab !important;box-shadow:none !important;opacity:1 !important;visibility:visible !important}",
+    "html body div#profile div.after span.tk-cash-chip *,html body div#profile div.after>div:not(.tk-cash-wrap) *{background:transparent !important;background-color:transparent !important;background-image:none !important;color:#171321 !important}",
+    "html body div#cont_qna table tbody tr:hover,html body div#cont_after table tbody tr:hover,html body div#cont_qna table tbody tr:hover td,html body div#cont_after table tbody tr:hover td{background:#fff !important;background-color:#fff !important;background-image:none !important;box-shadow:none !important}",
+    "html body div#cont_qna table tbody tr:hover td *,html body div#cont_after table tbody tr:hover td *,html body div#cont_qna table tbody tr:hover a,html body div#cont_after table tbody tr:hover a{background:transparent !important;background-color:transparent !important;background-image:none !important;color:inherit !important;text-decoration:none !important;box-shadow:none !important}",
+    "html body div#topUtil .menuTop:has(.cnt_bbs),html body div#topUtil .menuTop:has(#badge_sum){padding-right:30px !important}",
+    "html body div#topUtil .menuTop .cnt_bbs,html body div#topUtil .menuTop #badge_sum{position:absolute !important;right:6px !important;top:50% !important;transform:translateY(-50%) !important;margin:0 !important;z-index:5 !important}",
+    "html body div#cont_qna{margin-bottom:32px !important}",
+    "html body div#cont_after{margin-top:32px !important}",
+    "html body div#paging2 .tk-page.tk-arrow:not(.tk-disabled),html body div#paging3 .tk-page.tk-arrow:not(.tk-disabled){background:#fff !important;background-color:#fff !important;color:#171321 !important;border:2px solid #171321 !important;opacity:1 !important;cursor:pointer !important}",
+    "html body div#paging2 .tk-page.tk-arrow:not(.tk-disabled):hover,html body div#paging3 .tk-page.tk-arrow:not(.tk-disabled):hover{background:linear-gradient(90deg,#ff7a59,#ff2e93) !important;background-color:#ff2e93 !important;color:#fff !important;border-color:transparent !important}",
+    "html body div#paging2 .tk-page.tk-arrow.tk-disabled,html body div#paging3 .tk-page.tk-arrow.tk-disabled{background:#f1eaf2 !important;background-color:#f1eaf2 !important;color:#b8aabd !important;border:2px solid #e6dfe8 !important;opacity:.65 !important;cursor:default !important;pointer-events:none !important}",
+    "html body div#profile #receive_Y{width:auto !important;min-width:104px !important;max-width:100% !important;height:32px !important;min-height:32px !important;max-height:32px !important;margin:0 auto !important;padding:0 16px !important;font-size:13px !important;gap:7px !important;align-self:center !important}",
+    "html body div#profile #receive_Y::before{content:'' !important;width:10px !important;height:10px !important;min-width:10px !important;border-radius:50% !important;background:#22c55e !important;background-color:#22c55e !important;border:2px solid #fff !important;box-sizing:border-box !important;flex:none !important;box-shadow:0 0 0 1px rgba(34,197,94,.55) !important}",
+    "html body div#profile .contact>ul:first-child{display:flex !important;align-items:center !important;justify-content:center !important;width:100% !important;margin:0 0 4px !important;padding:0 !important;text-align:center !important}",
+    "html body div#profile .contact>ul:first-child::before{flex:none !important;margin:0 6px 0 0 !important}"
 
 
     ,
@@ -806,7 +822,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('#cont_qna th.listTh,#cont_qna td.qcontent'),function(el){ el.colSpan=5; });
     Array.prototype.forEach.call(document.querySelectorAll('#cont_after col:last-child'),function(el){ el.style.width='20px'; el.style.display='table-column'; });
     Array.prototype.forEach.call(document.querySelectorAll('#profile .after>div'),function(el){ if(!el.dataset.tkCash && /현금영수증/.test(el.textContent||'')){ el.dataset.tkCash='1'; el.classList.add('tk-cash-wrap'); el.innerHTML='<span class="tk-cash-chip">현금영수증</span><span class="tk-cash-chip">계산서</span>'; } });
-    Array.prototype.forEach.call(document.querySelectorAll('#profile .tk-cash-chip,#profile .after>div:not(.tk-cash-wrap)'),function(el){ el.style.setProperty('background','#2a2233','important'); el.style.setProperty('background-color','#2a2233','important'); el.style.setProperty('background-image','none','important'); el.style.setProperty('color','#fff','important'); el.style.setProperty('border','2px solid rgba(255,255,255,.45)','important'); el.style.setProperty('box-shadow','none','important'); });
+    Array.prototype.forEach.call(document.querySelectorAll('#profile .tk-cash-chip,#profile .after>div:not(.tk-cash-wrap)'),function(el){ el.style.setProperty('background','#fff','important'); el.style.setProperty('background-color','#fff','important'); el.style.setProperty('background-image','none','important'); el.style.setProperty('color','#171321','important'); el.style.setProperty('border','2px solid #ff8fab','important'); el.style.setProperty('box-shadow','none','important'); });
     Array.prototype.forEach.call(document.querySelectorAll('#wrapBody a,#wrapBody button,#wrapBody input,#wrapBody span,#wrapBody div,#wrapBody li'),function(el){
       var t=(el.textContent||el.value||'').trim();
       var hasSameChild=Array.prototype.some.call(el.children||[],function(c){return (c.textContent||c.value||'').trim()===t;});
