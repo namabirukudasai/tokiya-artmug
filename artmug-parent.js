@@ -56,7 +56,7 @@
        보내 자식이 모달·하단바를 iframe 경계 안에서 배치하게 한다. */
     var layoutHeight = window.innerHeight || document.documentElement.clientHeight || height;
     var frameHeight = frameHeightCache;
-    var mobileBar = isMobileBar();
+    var mobileBar = isMobileBar() && !!parentBar && document.contains(parentBar) && lastBarDisplay === 'grid';
     if(top === lastTop && height === lastHeight && layoutHeight === lastLayout && frameHeight === lastFrame && mobileBar === lastMobile) return;
     lastTop = top; lastHeight = height; lastLayout = layoutHeight; lastFrame = frameHeight; lastMobile = mobileBar;
     f.contentWindow.postMessage({type:'tokiya:viewport', top:top, height:height, layoutHeight:layoutHeight, frameHeight:frameHeight, mobileBar:mobileBar}, ORIGIN);
@@ -70,21 +70,42 @@
      (viewport 메시지의 mobileBar 플래그). PC에서는 부모 바를 숨기고
      본문 바를 그대로 쓴다. 메일 버전 홈페이지 임베드는 이 스크립트를
      쓰지 않으므로 부모 바가 뜨지 않는다. */
-  function isMobileBar(){ return (window.innerWidth || 9999) < 900; }
+  function isMobileBar(){
+    if((window.innerWidth || 9999) < 900) return true;
+    /* 아트머그 모바일 페이지가 고정 레이아웃 뷰포트(예: 980px)를 쓰면
+       innerWidth만으로는 모바일 판정이 안 돼 부모 바도 본문 바도 안 보인다.
+       모바일 경로/휴대폰 UA/터치+작은 화면이면 너비와 무관하게 모바일로 본다. */
+    if(/^\/m(\/|$)/.test(location.pathname || '')) return true;
+    var ua = navigator.userAgent || '';
+    if(/Android.*Mobile|iPhone|iPod|Windows Phone/i.test(ua)) return true;
+    return (navigator.maxTouchPoints || 0) > 0 &&
+      Math.min(screen.width || 9999, screen.height || 9999) < 768;
+  }
   var parentBar = null, parentPill = null, parentLinks = [], parentActive = 'schedule';
   var modalOpen = false, lastBarShift = null, lastBarVis = null, lastBarDisplay = null;
   function ensureParentBar(){
+    if(parentBar && !document.contains(parentBar)){
+      parentBar = null; parentPill = null; parentLinks = [];
+      lastBarShift = null; lastBarVis = null; lastBarDisplay = null;
+    }
     if(parentBar || !document.body) return;
-    if(document.getElementById('tk-parent-bar')){ parentBar = document.getElementById('tk-parent-bar'); return; }
+    var existing = document.getElementById('tk-parent-bar');
+    if(existing){
+      parentBar = existing;
+      parentPill = existing.querySelector('#tk-parent-pill');
+      parentLinks = Array.prototype.slice.call(existing.querySelectorAll('a[data-tk-target]'));
+      bindParentLinks();
+      return;
+    }
     var style = document.createElement('style');
     style.id = 'tk-parent-bar-style';
     style.textContent =
-      '#tk-parent-bar{position:fixed;left:16px;right:16px;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),0px));' +
-      'background:#111;color:#fff;border-radius:999px;padding:5px;display:none;' +
+      '#tk-parent-bar{position:fixed !important;left:16px;right:16px;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),0px));' +
+      'background:#111;color:#fff;border-radius:999px;padding:5px;display:none !important;visibility:visible;' +
       'grid-template-columns:repeat(5,minmax(0,1fr)) 38px;grid-template-rows:40px;align-items:center;' +
       'overflow:hidden;white-space:nowrap;text-align:center;font-size:10.5px;font-weight:700;letter-spacing:-.06em;' +
       'font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Malgun Gothic",sans-serif;' +
-      'max-width:680px;margin:0 auto;box-shadow:0 6px 14px rgba(23,19,33,.28);z-index:9999}' +
+      'max-width:680px;margin:0 auto;box-shadow:0 6px 14px rgba(23,19,33,.28);z-index:2147483647}' +
       '#tk-parent-bar a{color:#fff;text-decoration:none;padding:0;border-radius:999px;display:flex;align-items:center;' +
       'justify-content:center;height:40px;min-height:40px;min-width:0;overflow:hidden;line-height:1;position:relative;' +
       'z-index:1;white-space:nowrap;-webkit-tap-highlight-color:transparent}' +
@@ -124,7 +145,15 @@
     parentBar = nav;
     parentPill = pill;
     parentLinks = Array.prototype.slice.call(nav.querySelectorAll('a[data-tk-target]'));
+    bindParentLinks();
+    parentPill.style.transition = 'none';
+    setParentActive(parentActive);
+    requestAnimationFrame(function(){ if(parentPill) parentPill.style.transition = ''; });
+  }
+  function bindParentLinks(){
     parentLinks.forEach(function(a){
+      if(a.getAttribute('data-tk-bound')) return;
+      a.setAttribute('data-tk-bound','1');
       a.addEventListener('click', function(e){
         e.preventDefault();
         var id = a.getAttribute('data-tk-target');
@@ -134,9 +163,6 @@
         a.blur();
       });
     });
-    parentPill.style.transition = 'none';
-    setParentActive(parentActive);
-    requestAnimationFrame(function(){ if(parentPill) parentPill.style.transition = ''; });
   }
   function setParentActive(id){
     parentActive = id;
@@ -155,7 +181,7 @@
     ensureParentBar();
     if(!parentBar) return;
     var display = isMobileBar() ? 'grid' : 'none';
-    if(display !== lastBarDisplay){ lastBarDisplay = display; parentBar.style.display = display; }
+    if(display !== lastBarDisplay){ lastBarDisplay = display; parentBar.style.setProperty('display', display, 'important'); }
     if(display === 'none') return;
     if(frameDocTop === null) refreshFrameCache();
     var vv = window.visualViewport;
@@ -165,7 +191,7 @@
     var vis = (modalOpen || viewTop + vh < 88) ? 'hidden' : 'visible';
     var frameBottomDoc = frameDocTop + frameHeightCache;
     var shift = Math.min(0, Math.round(frameBottomDoc - scrollY - vh));
-    if(vis !== lastBarVis){ lastBarVis = vis; parentBar.style.visibility = vis; }
+    if(vis !== lastBarVis){ lastBarVis = vis; parentBar.style.setProperty('visibility', vis, 'important'); }
     if(shift !== lastBarShift){
       lastBarShift = shift;
       parentBar.style.transform = shift ? 'translate3d(0,' + shift + 'px,0)' : '';
@@ -206,7 +232,7 @@
   function schedule(){
     if(ticking) return;
     ticking = true;
-    requestAnimationFrame(function(){ ticking = false; grantAutoplay(); refreshFrameCache(); sendViewport(); updateParentBar(); setParentActive(parentActive); });
+    requestAnimationFrame(function(){ ticking = false; grantAutoplay(); refreshFrameCache(); updateParentBar(); sendViewport(); setParentActive(parentActive); });
   }
   window.addEventListener('message', function(e){
     if(e.origin !== ORIGIN) return;
@@ -243,7 +269,7 @@
   });
   /* 스크롤은 rAF를 거치지 않고 즉시 보낸다. 부모 rAF + 자식 rAF로 두 프레임
      늦던 하단바 배치를 한 프레임으로 줄인다 (자식이 프레임당 1회로 합친다). */
-  function onParentScroll(){ sendViewport(); updateParentBar(); }
+  function onParentScroll(){ updateParentBar(); sendViewport(); }
   window.addEventListener('scroll', onParentScroll, {passive:true});
   if(window.visualViewport){
     window.visualViewport.addEventListener('resize', schedule);
@@ -254,6 +280,7 @@
   setInterval(function(){
     var before = frameDocTop;
     refreshFrameCache();
+    updateParentBar();
     if(before !== frameDocTop) sendViewport();
   }, 2000);
   window.addEventListener('resize', schedule);
