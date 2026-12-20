@@ -608,7 +608,18 @@
     "/* 문의 및 답변 / 이용후기 호버 제거 */",
     "html body #cont_qna tbody tr:hover,html body #cont_after tbody tr:hover,html body #cont_qna tbody tr:hover td,html body #cont_after tbody tr:hover td,html body #cont_qna tbody tr:hover td.qcontent,html body #cont_after tbody tr:hover td{background:transparent !important;background-color:transparent !important;background-image:none !important;box-shadow:none !important}",
     "html body #cont_qna tbody tr:hover td,html body #cont_after tbody tr:hover td,html body #cont_qna tbody tr:hover a,html body #cont_after tbody tr:hover a{color:inherit !important;text-decoration:none !important}",
-    "html body #cont_qna td.qcontent .name,html body #cont_qna td.qcontent .date{color:#4a4257 !important}"
+    "html body #cont_qna td.qcontent .name,html body #cont_qna td.qcontent .date{color:#4a4257 !important}",
+    "/* 문의 및 답변 / 이용후기 상하 간격 확대 */",
+    "html body #cont_qna,html body #cont_after{margin-top:80px !important;margin-bottom:80px !important;padding-top:8px !important;padding-bottom:8px !important}",
+    "html body #cont_qna .s_title,html body #cont_after .s_title{margin:0 0 32px !important;line-height:1.3 !important}",
+    "html body #cont_qna .blank,html body #cont_after .blank,html body #cont_after .blank:first-of-type{height:32px !important}",
+    "html body #cont_qna table,html body #cont_after table{margin-top:32px !important;margin-bottom:8px !important}",
+    "html body #cont_qna thead tr,html body #cont_after thead tr{height:60px !important}",
+    "html body #cont_qna th,html body #cont_after th{height:60px !important;min-height:60px !important;padding-top:18px !important;padding-bottom:18px !important}",
+    "html body #cont_qna td,html body #cont_after td{padding-top:26px !important;padding-bottom:26px !important;line-height:1.6 !important}",
+    "html body #cont_qna td.qcontent{padding:26px 18px !important}",
+    "html body #paging2,html body #paging3{margin:40px 0 56px !important}",
+    "html body #cont_qna .noticeIcon_o{margin-top:24px !important;margin-bottom:8px !important}"
   ].join("\n");
   try{
     var st=document.getElementById('tokiya-artmug-theme');
