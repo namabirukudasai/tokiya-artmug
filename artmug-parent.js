@@ -569,7 +569,8 @@
     "#profile>.contact{background:rgba(255,46,147,.12) !important;border:2px solid rgba(255,143,171,.45) !important;color:#f3eaf6 !important;box-shadow:none !important}",
     "#profile .contact ul,#profile .contact a{color:#f3eaf6 !important}",
     "#profile .contact>ul:first-child{color:#ff8fab !important}",
-    "#profile .icon_wish img{filter:none !important}"
+    "#profile .icon_wish,#profile .icon_wish a,#profile .icon_wish img{background:transparent !important;background-color:transparent !important;border:none !important;box-shadow:none !important}",
+    "#profile .icon_wish img{display:block !important;width:26px !important;height:26px !important;object-fit:contain !important;filter:none !important}"
     ,
     "/* 상단바 프리즘 패턴 (눕힌 버전, 가독성 유지) */",
     "#topUtil{background-color:#171321 !important;background-image:radial-gradient(circle at 12% 50%,rgba(147,197,253,.34) 0 18px,transparent 19px),radial-gradient(circle at 34% 20%,rgba(255,143,171,.26) 0 14px,transparent 15px),radial-gradient(circle at 58% 80%,rgba(165,243,252,.28) 0 20px,transparent 21px),radial-gradient(circle at 82% 30%,rgba(196,181,253,.30) 0 16px,transparent 17px),conic-gradient(from 45deg at 22% 60%,rgba(147,197,253,.22) 0 25%,transparent 25% 50%,rgba(255,143,171,.18) 50% 75%,transparent 75%),conic-gradient(from 45deg at 70% 40%,rgba(165,243,252,.20) 0 25%,transparent 25% 50%,rgba(196,181,253,.20) 50% 75%,transparent 75%),linear-gradient(150deg,#171321,#2a1420) !important;background-size:260px 64px,320px 64px,300px 64px,340px 64px,180px 64px,220px 64px,100% 100% !important;background-repeat:repeat-x !important;box-shadow:none !important}"
@@ -663,7 +664,14 @@
     if(el) el.style.display=(el.textContent||'').trim()?'':'none';
   }
   
+  function fixWish(){
+    var img=document.querySelector('#profile .icon_wish img')||document.getElementById('wish_icon');
+    if(!img||img.dataset.tkWish) return;
+    img.dataset.tkWish='1';
+    img.src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='%23ff3355' d='M12 21s-8-5.5-10-10C.5 7 2.5 4 6 4c2.2 0 3.6 1.2 6 3.5C14.4 5.2 15.8 4 18 4c3.5 0 5.5 3 4 7-2 4.5-10 10-10 10z'/></svg>";
+  }
   function fixText(){
+    fixWish();
     var q=document.querySelector('#payment .btn_qna');
     if(q) q.innerHTML=q.innerHTML.replace(/답변(?=<|\d)/g,'답변 ').replace(/답변\s+(<font[^>]*>)\s*(\d+)\s*%\s*(<\/font>)/g,'답변 $1$2%$3').replace(/답변\s+(\d+)\s*%/g,'답변 $1%');
     var qth=document.querySelector('#cont_qna th.listTh');
