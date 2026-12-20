@@ -462,7 +462,17 @@
     "#cont_after th:nth-child(6){display:table-cell !important;width:20px !important;min-width:20px !important;max-width:20px !important;padding:0 !important;background:#171321 !important;border:none !important}",
     "#cont_after td:nth-child(6){display:table-cell !important;width:20px !important;min-width:20px !important;max-width:20px !important;padding:0 !important;border:none !important}",
     "#cont_after col:last-child{display:table-column !important;width:20px !important}"
-
+    ,
+    "/* 가격 드롭다운 호버 분리: 컨테이너/부모 점등 금지, 항목 하나만 점등 */",
+    "#goodsOrder .opBox{user-select:none !important;-webkit-user-select:none !important;background:#fff !important}",
+    "#goodsOrder .opBox:hover,#goodsOrder .opBox:has(img[src*=select_up]){background:#fff !important;border-color:#ff8fab !important}",
+    "#goodsOrder .opBox::selection,#goodsOrder .opBox *::selection{background:transparent !important;color:inherit !important}",
+    "#goodsOrder .opBox>div:first-of-type,#goodsOrder .opBox>div:first-of-type:hover,#goodsOrder .opBox>div:nth-child(2),#goodsOrder .opBox>div:nth-child(2):hover{background:transparent !important;color:#171321 !important}",
+    "#goodsOrder .opBox>div:first-of-type *,#goodsOrder .opBox>div:first-of-type *:hover,#goodsOrder .opBox>div:nth-child(2) *,#goodsOrder .opBox>div:nth-child(2) *:hover{background:transparent !important;color:#171321 !important}",
+    "#goodsOrder .opBox>div:nth-child(3),#goodsOrder .opBox>div:nth-child(3):hover{background:#fff !important;color:#171321 !important;padding:0 !important}",
+    "#goodsOrder .opBox>div:nth-child(3)>div,#goodsOrder .opBox>div:nth-child(3) li{background:#fff !important;color:#171321 !important}",
+    "#goodsOrder .opBox>div:nth-child(3)>div:hover,#goodsOrder .opBox>div:nth-child(3) li:hover{background:#fff0f4 !important;color:#171321 !important}",
+    "#goodsOrder .opBox>div:nth-child(3)>div *,#goodsOrder .opBox>div:nth-child(3)>div *:hover,#goodsOrder .opBox>div:nth-child(3) li *,#goodsOrder .opBox>div:nth-child(3) li *:hover{background:transparent !important;color:inherit !important}"
 
   ].join("\n");
   try{
