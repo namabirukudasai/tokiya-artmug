@@ -866,3 +866,44 @@
   window.addEventListener('load', schedule);
   schedule();
 })();
+
+/* 긴급 복구: 본문 강제 표시. 아트머그 상세 영역이 접힌 상태(.detailinfo 높이 제한 +
+   펼치기 버튼 숨김)면 iframe 본문이 통째로 안 보인다. 항상 펼쳐 보이게 고정한다. */
+(function(){
+  'use strict';
+  function show(){
+    try{
+      var css = document.getElementById('tk-body-show');
+      if(!css){
+        css = document.createElement('style');
+        css.id = 'tk-body-show';
+        css.textContent = [
+          '#detailViews,#custom_code,#tokiya-root,#tokiya-embed{display:block !important;visibility:visible !important;opacity:1 !important;height:auto !important;max-height:none !important;overflow:visible !important}',
+          '#detailViews .detailinfo,#detailViews .showcontent,.detailinfo.showcontent{display:block !important;visibility:visible !important;opacity:1 !important;height:auto !important;max-height:none !important;overflow:visible !important}',
+          '#tokiya-frame{display:block !important;visibility:visible !important;opacity:1 !important;width:100% !important;min-height:1200px !important;border:0 !important}'
+        ].join('\n');
+        (document.head || document.documentElement).appendChild(css);
+      }
+      ['detailViews','custom_code','tokiya-root','tokiya-embed'].forEach(function(id){
+        var el = document.getElementById(id);
+        if(el){ el.style.setProperty('display','block','important'); el.style.setProperty('height','auto','important'); el.style.setProperty('max-height','none','important'); el.style.setProperty('overflow','visible','important'); el.style.setProperty('visibility','visible','important'); el.style.setProperty('opacity','1','important'); }
+      });
+      document.querySelectorAll('#detailViews .detailinfo, #detailViews .showcontent').forEach(function(el){
+        el.style.setProperty('display','block','important'); el.style.setProperty('height','auto','important'); el.style.setProperty('max-height','none','important'); el.style.setProperty('overflow','visible','important');
+      });
+      var f = document.getElementById('tokiya-frame');
+      if(f){
+        f.style.setProperty('display','block','important');
+        f.style.setProperty('visibility','visible','important');
+        f.style.setProperty('opacity','1','important');
+        if(!f.getAttribute('src')) f.src = 'https://namabirukudasai.github.io/tokiya-artmug/?t=' + Date.now();
+        var h = parseFloat(f.style.height) || 0;
+        if(h < 600) f.style.setProperty('height','1200px','important');
+      }
+    }catch(e){}
+  }
+  show();
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show);
+  window.addEventListener('load', show);
+  [300,1000,2500,5000].forEach(function(ms){ setTimeout(show, ms); });
+})();
