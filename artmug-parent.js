@@ -31,18 +31,30 @@
   }
   grantAutoplay();
   var lastTop = null, lastHeight = null, lastLayout = null, lastFrame = null;
+  /* 모바일 스크롤 핫패스에서 getBoundingClientRect()를 읽으면 부모 페이지
+     레이아웃을 강제로 동기화해 프레임이 떨어진다. iframe 문서상 위치/높이는
+     캐시해두고(로드·리사이즈·높이 변경·주기 점검 때만 갱신), 스크롤 때는
+     scrollY와 visualViewport 값만으로 계산해 레이아웃 읽기를 없앤다. */
+  var frameDocTop = null, frameHeightCache = 0;
+  function refreshFrameCache(){
+    var f = frame();
+    if(!f) return;
+    var r = f.getBoundingClientRect();
+    frameDocTop = r.top + (window.scrollY || window.pageYOffset || 0);
+    frameHeightCache = r.height;
+  }
   function sendViewport(){
     var f = frame();
     if(!f || !f.contentWindow) return;
-    var r = f.getBoundingClientRect();
+    if(frameDocTop === null) refreshFrameCache();
     var vv = window.visualViewport;
-    var top = -r.top + (vv ? vv.offsetTop : 0);
+    var top = (window.scrollY || window.pageYOffset || 0) - frameDocTop + (vv ? vv.offsetTop : 0);
     var height = (vv && vv.height) || window.innerHeight || document.documentElement.clientHeight;
     /* PC에서 visualViewport 높이가 실제 화면보다 작게 잡히면 갤러리 모달
        하단이 잘려 보이므로 레이아웃 높이도 함께 보낸다. iframe 실제 높이도
        보내 자식이 모달·하단바를 iframe 경계 안에서 배치하게 한다. */
     var layoutHeight = window.innerHeight || document.documentElement.clientHeight || height;
-    var frameHeight = r.height;
+    var frameHeight = frameHeightCache;
     if(top === lastTop && height === lastHeight && layoutHeight === lastLayout && frameHeight === lastFrame) return;
     lastTop = top; lastHeight = height; lastLayout = layoutHeight; lastFrame = frameHeight;
     f.contentWindow.postMessage({type:'tokiya:viewport', top:top, height:height, layoutHeight:layoutHeight, frameHeight:frameHeight}, ORIGIN);
@@ -82,7 +94,7 @@
   function schedule(){
     if(ticking) return;
     ticking = true;
-    requestAnimationFrame(function(){ ticking = false; grantAutoplay(); sendViewport(); });
+    requestAnimationFrame(function(){ ticking = false; grantAutoplay(); refreshFrameCache(); sendViewport(); });
   }
   window.addEventListener('message', function(e){
     if(e.origin !== ORIGIN) return;
@@ -90,6 +102,7 @@
     var f = frame();
     if(d.type === 'tokiya:height' && f && +d.height > 0){
       f.style.height = Math.ceil(+d.height) + 'px';
+      frameHeightCache = Math.ceil(+d.height);
       schedule();
     }else if(d.type === 'tokiya:scrollTo' && f){
       var y = f.getBoundingClientRect().top + (window.scrollY || window.pageYOffset || 0) + (+d.top || 0);
@@ -117,8 +130,15 @@
   window.addEventListener('scroll', sendViewport, {passive:true});
   if(window.visualViewport){
     window.visualViewport.addEventListener('resize', schedule);
-    window.visualViewport.addEventListener('scroll', sendViewport);
+    window.visualViewport.addEventListener('scroll', sendViewport, {passive:true});
   }
+  /* iframe 위쪽 아트머그 콘텐츠 높이가 바뀌면 캐시한 문서 위치가 어긋나므로
+     스크롤과 무관하게 주기적으로만 다시 재고, 바뀐 경우에만 전송한다 */
+  setInterval(function(){
+    var before = frameDocTop;
+    refreshFrameCache();
+    if(before !== frameDocTop) sendViewport();
+  }, 2000);
   window.addEventListener('resize', schedule);
   window.addEventListener('load', schedule);
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', schedule);

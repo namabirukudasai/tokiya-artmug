@@ -430,7 +430,7 @@
 /* 눌렀을 때 미끄러져 이동하는 그라데이션 원형 바 */
 #tokiya-page [data-tokiya~="bar-pill"]{position:absolute;top:6px;left:0;height:calc(100% - 12px);border-radius:999px;
   background:linear-gradient(90deg,#ff7a59,#ff2e93);z-index:0;pointer-events:none;
-  transition:transform .5s cubic-bezier(.65,0,.25,1.15),width .5s cubic-bezier(.65,0,.25,1.15)}
+  will-change:transform;transition:transform .5s cubic-bezier(.65,0,.25,1.15)}
 @media(prefers-reduced-motion:reduce){#tokiya-page [data-tokiya~="bar-pill"]{transition:none}}
 
 
@@ -1988,7 +1988,7 @@ function buildStacks(){
 html.tk-embedded,html.tk-embedded body{margin:0;padding:0;background:#fdfbff;overflow:hidden}
 /* 메일 버전 임베드: 부모가 화면 위치를 보내주지 않아도 iframe 내부 스크롤로 동작한다 */
 html.tk-embedded.tk-email,html.tk-embedded.tk-email body{overflow:auto}
-html.tk-embedded #tokiya-page [data-tokiya~="bottom-bar"]{position:absolute;top:0;bottom:auto;animation:none !important;will-change:transform;transition:none !important}
+html.tk-embedded #tokiya-page [data-tokiya~="bottom-bar"]{position:absolute;top:0;bottom:auto;animation:none !important;will-change:transform;transition:none !important;transform:translate3d(0,0,0);-webkit-backface-visibility:hidden;backface-visibility:hidden}
 html.tk-embedded #tokiya-page [data-tokiya~="pf-modal"]{position:absolute;inset:auto;left:0;right:0}
 html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-box"]{max-height:calc(var(--tk-vh,800px) * .88 - 40px);margin:auto}
 html.tk-embedded.tk-modal-open #tokiya-page [data-tokiya~="bottom-bar"]{visibility:hidden !important}
@@ -2031,6 +2031,8 @@ html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:c
   var spyArmed = false, initialTop = null; /* 기본 활성 작업일정: 실제 스크롤 전까지 스파이 금지 */
   var cachedH = 0, sectionTops = null, checkCard = null, formGrid = null;
   var barH = 56, gridTop = 0, gridH = 0, cardH = 0, lastVh = 0, lastBarTop = null, lastBarVis = null, activeLink = null;
+  var pillGeom = null, pillLink = null, isPC = window.innerWidth >= 900;
+  var barDisplayTop = null, barVel = 0, barLastMsg = 0, barLastViewTop = null, barLoopOn = false;
 
   function offsetTop(el){
     var y = 0;
@@ -2046,9 +2048,15 @@ html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:c
   function movePill(link){
     if(!link || !pill) return;
     activeLink = link;
-    links.forEach(function(a){ setOn(a, a === link); });
-    pill.style.width = link.offsetWidth + 'px';
-    pill.style.transform = 'translateX(' + link.offsetLeft + 'px)';
+    /* 스크롤 중 레이아웃 읽기(offsetWidth/offsetLeft)와 전체 링크 속성 변경을
+       피한다. 위치/폭은 refreshCache에서 캐시한 값을 쓰고, on 표시는 바뀐
+       두 링크만 건드린다. */
+    if(pillLink && pillLink !== link) setOn(pillLink, false);
+    setOn(link, true);
+    pillLink = link;
+    var g = pillGeom && pillGeom[links.indexOf(link)];
+    pill.style.width = (g ? g.w : link.offsetWidth) + 'px';
+    pill.style.transform = 'translate3d(' + (g ? g.x : link.offsetLeft) + 'px,0,0)';
   }
   function refreshCache(){
     cachedH = docHeight();
@@ -2057,6 +2065,12 @@ html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:c
       return el ? offsetTop(el) : Infinity;
     });
     if(bar) barH = bar.offsetHeight || barH;
+    isPC = window.innerWidth >= 900;
+    pillGeom = links.map(function(a){ return {x:a.offsetLeft, w:a.offsetWidth}; });
+    if(pillLink && pill){
+      var pg = pillGeom[links.indexOf(pillLink)];
+      if(pg){ pill.style.width = pg.w + 'px'; pill.style.transform = 'translate3d(' + pg.x + 'px,0,0)'; }
+    }
     if(root){
       checkCard = root.querySelector('[data-tokiya~="check-card"]');
       formGrid = root.querySelector('[data-tokiya~="form-grid"]');
@@ -2071,40 +2085,84 @@ html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:c
     /* PC에서는 visualViewport가 실제 화면보다 작게 잡히는 경우가 있어
        레이아웃 높이와 비교해 큰 쪽을 화면 높이로 쓴다 (모바일은 툴바
        때문에 visualViewport가 정확하므로 그대로 쓴다). */
-    return window.innerWidth >= 900 ? Math.max(view.height, view.layoutHeight || 0) : view.height;
+    return isPC ? Math.max(view.height, view.layoutHeight || 0) : view.height;
   }
   function offsetLeft(el){
     var x = 0;
     while(el){ x += el.offsetLeft || 0; el = el.offsetParent; }
     return x;
   }
+  /* 하단바 목표 위치: 그림자(14px)가 경계에서 잘리지 않게 아래 여백 18px.
+     도킹 기준은 캐시한 문서 높이가 아니라 부모가 보낸 iframe 실제 높이로
+     잡는다. 캐시가 실제보다 작으면 더보기·해시태그 구간에서 바가 먼저
+     도킹돼 사라져 보이고, 크면 iframe 밖으로 나가 잘린다. */
+  function barTarget(){
+    var vh = effHeight();
+    var limit = view.frameHeight > 0 ? view.frameHeight : cachedH;
+    var top = view.top + vh - barH - 18;
+    top = Math.max(18, Math.min(top, limit - barH - 18));
+    return {top:top, limit:limit, vis:(view.top + vh < barH + 32) ? 'hidden' : ''};
+  }
+  function setBarTransform(top){
+    if(lastBarTop === null || Math.abs(top - lastBarTop) > 0.01){
+      lastBarTop = top;
+      bar.style.transform = 'translate3d(0,' + top.toFixed(2) + 'px,0)';
+    }
+  }
+  /* 모바일 끊김의 핵심은 부모 스크롤(합성 스레드)과 postMessage+rAF 배치
+     (메인 스레드) 사이의 지연/불규칙한 도착이다. 메시지를 기다렸다 한 번에
+     점프하지 않고, 스크롤 속도로 다음 프레임 위치를 예측해 rAF 루프에서
+     연속으로 따라가게 한다. 예측은 최대 56px로 제한하고, 메시지가 끊기면
+     정확한 목표 위치로 수렴한 뒤 루프를 멈춘다. transform만 건드린다. */
+  function barFrame(now){
+    barLoopOn = false;
+    if(!bar) return;
+    if(!cachedH) refreshCache();
+    var t = barTarget();
+    if(t.vis !== lastBarVis){ lastBarVis = t.vis; bar.style.visibility = t.vis; }
+    var age = now - barLastMsg;
+    var desired = t.top;
+    if(age < 70 && barVel){
+      var ahead = barVel * Math.min(age + 12, 34) / 1000;
+      ahead = Math.max(-56, Math.min(56, ahead));
+      desired = Math.max(18, Math.min(t.top + ahead, t.limit - barH - 18));
+    }
+    if(barDisplayTop === null) barDisplayTop = desired;
+    var diff = desired - barDisplayTop;
+    if(Math.abs(diff) > 0.05){
+      barDisplayTop += diff * (age < 70 ? 0.72 : 0.4);
+      if(Math.abs(desired - barDisplayTop) <= 0.05) barDisplayTop = desired;
+    }else{
+      barDisplayTop = desired;
+    }
+    setBarTransform(barDisplayTop);
+    if(age < 90 || Math.abs(desired - barDisplayTop) > 0.05){
+      barLoopOn = true;
+      requestAnimationFrame(barFrame);
+    }
+  }
+  function startBarLoop(){
+    if(bar && !barLoopOn){ barLoopOn = true; requestAnimationFrame(barFrame); }
+  }
+  function placeBarSnap(){
+    if(!bar) return;
+    if(!cachedH) refreshCache();
+    var t = barTarget();
+    barDisplayTop = t.top;
+    setBarTransform(t.top);
+    if(t.vis !== lastBarVis){ lastBarVis = t.vis; bar.style.visibility = t.vis; }
+  }
   function place(){
     if(!cachedH) refreshCache();
     var h = cachedH;
     var vh = effHeight();
-    if(!(modal && !modal.hidden) && vh !== lastVh){
-      lastVh = vh;
-      document.documentElement.style.setProperty('--tk-vh', vh + 'px');
-    }
-    if(bar){
-      /* 그림자(14px)가 화면/iframe 경계에서 잘리지 않게 아래 여백 18px.
-         핫패스에서 offsetHeight 등 레이아웃 읽기를 하지 않고, 정수 반올림 없이
-         소수점 위치 그대로 배치해 스크롤과 같은 속도로 움직이게 한다.
-         본문 끝에서는 top이 본문 높이에 묶여 도킹(함께 올라감)된다. */
-      var top = view.top + vh - barH - 18;
-      var vis = (view.top + vh < barH + 32) ? 'hidden' : '';
-      /* 도킹 기준은 캐시한 문서 높이가 아니라 부모가 보낸 iframe 실제
-         높이로 잡는다. 캐시가 실제보다 작으면 포트폴리오 더보기·해시태그
-         구간에서 바가 먼저 도킹돼 사라져 보이고, 크면 iframe 밖으로
-         나가 잘린다. */
-      var limit = view.frameHeight > 0 ? view.frameHeight : h;
-      top = Math.max(18, Math.min(top, limit - barH - 18));
-      if(lastBarTop === null || Math.abs(top - lastBarTop) > 0.01){
-        lastBarTop = top;
-        bar.style.transform = 'translate3d(0,' + top.toFixed(2) + 'px,0)';
-      }
-      if(vis !== lastBarVis){ lastBarVis = vis; bar.style.visibility = vis; }
-    }
+    placeBarSnap();
+    placeRest();
+  }
+  function placeRest(){
+    if(!cachedH) refreshCache();
+    var h = cachedH;
+    var vh = effHeight();
     if(modal && !modal.hidden){
       /* 갤러리는 iframe 안에서만 그려진다. 포트폴리오처럼 본문 끝부분에서
          열면 iframe 하단이 화면 안에 들어와 있어, 화면 전체 높이로 잡은
@@ -2115,7 +2173,7 @@ html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:c
       var visibleTop = Math.max(0, view.top);
       var visibleBottom = Math.min(frameH, view.top + vh);
       var visibleH = Math.max(0, visibleBottom - visibleTop);
-      var over = window.innerWidth >= 900 ? 40 : Math.max(240, Math.round(vh * 0.3));
+      var over = isPC ? 40 : Math.max(240, Math.round(vh * 0.3));
       var overTop = visibleTop > 0 ? over : 0;
       var overBottom = visibleBottom < frameH ? over : 0;
       var modalBase = modal.offsetParent ? offsetTop(modal.offsetParent) : 0;
@@ -2134,7 +2192,7 @@ html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:c
       }
     }
     /* 문의 요약 따라오기 (PC): 오프셋은 refreshCache에서 캐시한 값만 사용 */
-    if(window.innerWidth >= 900 && checkCard && formGrid){
+    if(isPC && checkCard && formGrid){
       var max = Math.max(0, gridH - cardH);
       var y = view.top + 24 - gridTop;
       y = Math.max(0, Math.min(y, max));
@@ -2158,6 +2216,13 @@ html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:c
     ticking = true;
     requestAnimationFrame(function(){ ticking = false; refreshCache(); place(); sendHeight(); });
   }
+  /* 스파이/모달/요약 같은 나머지는 프레임당 1회로 합친다. 하단바만
+     메시지 도착 즉시 속도 예측 루프로 움직여 지연을 줄인다. */
+  function scheduleRest(){
+    if(placeTicking) return;
+    placeTicking = true;
+    requestAnimationFrame(function(){ placeTicking = false; placeRest(); });
+  }
 
   window.addEventListener('message', function(e){
     if(!emailMode && e.origin !== 'https://artmug.kr' && e.origin !== 'https://m.artmug.kr') return;
@@ -2168,11 +2233,15 @@ html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:c
       view.height = +d.height || view.height;
       view.layoutHeight = +d.layoutHeight || 0;
       view.frameHeight = +d.frameHeight || 0;
-      /* 프레임당 1회만 배치: 메시지마다 즉시 배치하면 프레임 중간에 그려져 끊긴다 */
-      if(!placeTicking){
-        placeTicking = true;
-        requestAnimationFrame(function(){ placeTicking = false; place(); });
+      var now = performance.now();
+      if(barLastViewTop !== null && now > barLastMsg){
+        var inst = (view.top - barLastViewTop) * 1000 / (now - barLastMsg);
+        if(isFinite(inst)) barVel = barVel * 0.55 + inst * 0.45;
       }
+      barLastViewTop = view.top;
+      barLastMsg = now;
+      startBarLoop();
+      scheduleRest();
     }
   });
 
