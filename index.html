@@ -116,6 +116,8 @@
 /* 화살표는 글자(‹ ›)가 아니라 SVG로 그린다: 카페24 써라운드에 해당 글리프가 없어 빈 동그라미만 보였다 */
 #tokiya-page [data-tokiya~="cal-nav"] button{width:38px;height:38px;border:1.5px solid #d9c9dc;border-radius:50%;background:#fff;color:#171321;display:grid;place-items:center;padding:0;transition:border-color .15s,background .15s}
 #tokiya-page [data-tokiya~="cal-nav"] button:hover{border-color:#ff2e93;background:#fff0f4;color:#ff2e93}
+#tokiya-page [data-tokiya~="cal-nav"] button:disabled{opacity:.35;cursor:default;pointer-events:none}
+#tokiya-page [data-tokiya~="cal-nav"] button:disabled:hover{border-color:#d9c9dc;background:#fff;color:#171321}
 #tokiya-page [data-tokiya~="cal-nav"] button svg{width:18px;height:18px;display:block}
 #tokiya-page [data-tokiya~="cal-grid"]{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:14px}
 #tokiya-page [data-tokiya~="cal-grid"] [data-tokiya~="dow"]{text-align:center;font-size:11px;color:#8a7f92;padding:4px 0;font-weight:700}
@@ -994,16 +996,22 @@ function renderQuote(animate){
 }
 
 /* ---------- 달력 ---------- */
+var calMin = new Date(2026, 11, 1);
 var calDate = new Date(); calDate.setDate(1);
+if(calDate < calMin) calDate = new Date(calMin);
 function renderCal(){
+  if(calDate < calMin) calDate = new Date(calMin);
   var y = calDate.getFullYear(), m = calDate.getMonth();
+  var prevBtn = document.getElementById('calPrev');
+  var atMin = y === calMin.getFullYear() && m === calMin.getMonth();
+  if(prevBtn){ prevBtn.disabled = atMin; prevBtn.setAttribute('aria-disabled', atMin ? 'true' : 'false'); prevBtn.style.opacity = atMin ? '.35' : ''; prevBtn.style.cursor = atMin ? 'default' : ''; prevBtn.style.pointerEvents = atMin ? 'none' : ''; }
   document.getElementById('calTitle').innerHTML = y + ' <small>년 ' + (m+1) + '월</small>';
   var first = new Date(y, m, 1).getDay();
   var days = new Date(y, m+1, 0).getDate();
   var today = new Date();
   var html = ['일','월','화','수','목','금','토'].map(function(d, i){ return '<span data-tokiya="dow' + ((i===0 || i===6) ? ' off' : '') + '">' + d + '</span>'; }).join('');
   for(var i=0;i<first;i++) html += '<span data-tokiya="day empty"></span>';
-  var bookedStart = new Date(2026, 11, 21), bookedEnd = new Date(2027, 0, 17);
+  var bookedStart = new Date(2026, 11, 1), bookedEnd = new Date(2027, 0, 17);
   for(var d=1;d<=days;d++){
     var isToday = y===today.getFullYear() && m===today.getMonth() && d===today.getDate();
     var cur = new Date(y, m, d);
@@ -1017,7 +1025,7 @@ function renderCal(){
   }
   document.getElementById('calGrid').innerHTML = html;
 }
-document.getElementById('calPrev').onclick = function(){ calDate.setMonth(calDate.getMonth()-1); renderCal(); };
+document.getElementById('calPrev').onclick = function(){ var prev = new Date(calDate.getFullYear(), calDate.getMonth()-1, 1); if(prev < calMin) return; calDate = prev; renderCal(); };
 document.getElementById('calNext').onclick = function(){ calDate.setMonth(calDate.getMonth()+1); renderCal(); };
 
 /* ---------- 작업 과정 ---------- */
