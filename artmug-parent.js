@@ -714,6 +714,18 @@
     "/* 현금영수증/계산서: 칩 제거, 챌린저 영문 느낌 텍스트만 */",
     "html body .tk-cash-wrap{display:flex !important;justify-content:center !important;align-items:center !important;gap:22px !important;width:100% !important;background:transparent !important;background-color:transparent !important;border:none !important;padding:2px 0 !important;height:auto !important;min-height:0 !important;box-shadow:none !important}",
     "html body .tk-cash-chip{display:inline-block !important;flex:none !important;height:auto !important;min-height:0 !important;padding:0 !important;background:transparent !important;background-color:transparent !important;background-image:none !important;color:#ff8fab !important;border:none !important;border-radius:0 !important;font-family:'Pretendard Variable',Pretendard,sans-serif !important;font-size:12px !important;font-weight:700 !important;letter-spacing:.22em !important;line-height:1.4 !important;text-align:center !important;white-space:nowrap !important;box-shadow:none !important;opacity:1 !important;visibility:visible !important}"
+    ,
+    "/* 검수 최종3: 최고 특이도 강제 (이전 레이어 특이도에 밀리던 규칙 복구) */",
+    "html body div#wrapBody div#topUtil .menuTop_s{width:max-content !important;min-width:180px !important;max-width:280px !important;height:auto !important;max-height:none !important;overflow:visible !important;white-space:normal !important;box-sizing:border-box !important}",
+    "html body div#wrapBody div#topUtil .menuTop_s *,html body div#wrapBody div#topUtil .menuTop_s a,html body div#wrapBody div#topUtil .menuTop_s p,html body div#wrapBody div#topUtil .menuTop_s ul,html body div#wrapBody div#topUtil .menuTop_s li{white-space:normal !important;word-break:keep-all !important;overflow:visible !important;text-overflow:clip !important;max-width:100% !important;height:auto !important;max-height:none !important;box-sizing:border-box !important}",
+    "html body.tk-drop-ready div#wrapBody div#topUtil .menuTop_s:not(.tk-open){display:none !important;visibility:hidden !important;opacity:0 !important;pointer-events:none !important}",
+    "html body.tk-drop-ready div#wrapBody div#topUtil .menuTop_s.tk-open{display:block !important;visibility:visible !important;opacity:1 !important;pointer-events:auto !important}",
+    "html body div#wrapBody div#goods_head{position:relative !important;overflow:visible !important}",
+    "html body div#wrapBody div#goods_head .tk-head-btns{position:absolute !important;right:0 !important;left:auto !important;bottom:auto !important;display:flex !important;align-items:center !important;justify-content:flex-end !important;gap:8px !important;margin:0 !important;padding:0 !important;z-index:6 !important;float:none !important;clear:none !important;width:auto !important}",
+    "html body div#wrapBody div#profile .tk-cash-wrap,html body div#wrapBody div#profile div.after>div.tk-cash-wrap{display:flex !important;justify-content:center !important;align-items:center !important;gap:22px !important;width:100% !important;background:transparent !important;background-color:transparent !important;background-image:none !important;border:none !important;border-radius:0 !important;padding:2px 0 !important;height:auto !important;min-height:0 !important;max-height:none !important;box-shadow:none !important}",
+    "html body div#wrapBody div#profile .tk-cash-chip,html body div#wrapBody div#profile div.after span.tk-cash-chip{display:inline-block !important;flex:none !important;width:auto !important;height:auto !important;min-height:0 !important;max-height:none !important;padding:0 !important;margin:0 !important;background:transparent !important;background-color:transparent !important;background-image:none !important;color:#ffd7e6 !important;border:none !important;border-radius:0 !important;font-family:'Pretendard Variable',Pretendard,sans-serif !important;font-size:12px !important;font-weight:700 !important;letter-spacing:.22em !important;line-height:1.4 !important;text-align:center !important;white-space:nowrap !important;box-shadow:none !important;opacity:1 !important;visibility:visible !important}",
+    "html body div#wrapBody div#cont_qna table tbody tr:hover,html body div#wrapBody div#cont_after table tbody tr:hover,html body div#wrapBody div#cont_qna table tbody tr:hover td,html body div#wrapBody div#cont_after table tbody tr:hover td,html body div#wrapBody div#cont_qna table tbody tr:hover th,html body div#wrapBody div#cont_after table tbody tr:hover th{background:#fff !important;background-color:#fff !important;background-image:none !important;box-shadow:none !important}",
+    "html body div#wrapBody div#cont_qna table tbody tr:hover td *,html body div#wrapBody div#cont_after table tbody tr:hover td *,html body div#wrapBody div#cont_qna table tbody tr:hover a,html body div#wrapBody div#cont_after table tbody tr:hover a{background:transparent !important;background-color:transparent !important;background-image:none !important;box-shadow:none !important;text-decoration:none !important}"
 
 
 
@@ -917,7 +929,184 @@
     box.style.cssText='position:absolute !important;right:0 !important;top:34px !important;left:auto !important;display:flex !important;align-items:center !important;justify-content:flex-end !important;gap:8px !important;margin:0 !important;padding:0 !important;z-index:6 !important;float:none !important;width:auto !important';
     btns.forEach(function(b){ if(b.parentElement!==box) box.appendChild(b); });
   }
-  function run(){ fixPaging('paging2'); fixPaging('paging3'); fixTags(); fixBadge(); fixText(); fixDropdown(); fixHeadBtns(); }
+  function fixInspect(){
+    /* 1) 드롭다운: 고객센터/회원정보 등 모든 .menuTop_s를 한 번에 관리.
+       원래 인라인 onmouseover 토글과 우리 핸들러가 동시에 열던 게 동시 표시 원인. */
+    var top=document.getElementById('topUtil');
+    if(top){
+      document.body.classList.add('tk-drop-ready');
+      Array.prototype.forEach.call(top.querySelectorAll('*'),function(el){
+        el.removeAttribute('onmouseover'); el.removeAttribute('onmouseout');
+        el.onmouseover=null; el.onmouseout=null;
+      });
+      var subs=Array.prototype.slice.call(top.querySelectorAll('.menuTop_s'));
+      function triggerOf(sub){
+        var m=sub.closest&&sub.closest('.menuTop'); if(m) return m;
+        var prev=sub.previousElementSibling;
+        while(prev){ if(/(^|\s)(menuTop|right)(\s|$)/.test(prev.className||'')||prev.id==='topbtn1'||prev.id==='topbtn2') return prev; prev=prev.previousElementSibling; }
+        var par=sub.parentElement;
+        if(par){ var b=par.querySelector('#topbtn2,#topbtn1,.menuTop'); if(b&&b!==sub) return b; }
+        return par;
+      }
+      function closeSubs(except){
+        subs.forEach(function(s){
+          if(s===except) return;
+          s.classList.remove('tk-open');
+          s.style.setProperty('display','none','important');
+          s.style.setProperty('visibility','hidden','important');
+          s.style.setProperty('opacity','0','important');
+          s.style.setProperty('pointer-events','none','important');
+        });
+        Array.prototype.forEach.call(top.querySelectorAll('.menuTop.tk-open'),function(m){
+          if(!except||triggerOf(except)!==m) m.classList.remove('tk-open');
+        });
+      }
+      subs.forEach(function(sub){
+        sub.style.setProperty('width','max-content','important');
+        sub.style.setProperty('min-width','180px','important');
+        sub.style.setProperty('max-width','280px','important');
+        sub.style.setProperty('height','auto','important');
+        sub.style.setProperty('max-height','none','important');
+        sub.style.setProperty('overflow','visible','important');
+        sub.style.setProperty('white-space','normal','important');
+        Array.prototype.forEach.call(sub.querySelectorAll('*'),function(el){
+          el.style.setProperty('white-space','normal','important');
+          el.style.setProperty('overflow','visible','important');
+          el.style.setProperty('text-overflow','clip','important');
+          el.style.setProperty('max-width','100%','important');
+          el.style.setProperty('height','auto','important');
+          el.style.setProperty('max-height','none','important');
+        });
+        if(!sub.classList.contains('tk-open')){
+          sub.style.setProperty('display','none','important');
+          sub.style.setProperty('visibility','hidden','important');
+          sub.style.setProperty('opacity','0','important');
+          sub.style.setProperty('pointer-events','none','important');
+        }
+        var trig=triggerOf(sub);
+        if(trig&&!trig.dataset.tkDropAll){
+          trig.dataset.tkDropAll='1';
+          trig.addEventListener('mouseenter',function(){
+            closeSubs(sub);
+            if(trig.classList&&trig.classList.contains('menuTop')) trig.classList.add('tk-open');
+            sub.classList.add('tk-open');
+            sub.style.setProperty('display','block','important');
+            sub.style.setProperty('visibility','visible','important');
+            sub.style.setProperty('opacity','1','important');
+            sub.style.setProperty('pointer-events','auto','important');
+          });
+          trig.addEventListener('mouseleave',function(){
+            setTimeout(function(){
+              if(!trig.matches(':hover')&&!sub.matches(':hover')) closeSubs(null);
+            },200);
+          });
+        }
+        if(!sub.dataset.tkDropAll){
+          sub.dataset.tkDropAll='1';
+          sub.addEventListener('mouseenter',function(){ closeSubs(sub); });
+          sub.addEventListener('mouseleave',function(){
+            setTimeout(function(){ if(!sub.matches(':hover')) closeSubs(null); },200);
+          });
+        }
+      });
+      /* 트리거 없는 메뉴(고객센터 등)에 마우스 올리면 다른 드롭다운 닫기 */
+      Array.prototype.forEach.call(top.querySelectorAll('.menuTop,#topbtn1,#topbtn2'),function(el){
+        if(el.dataset.tkDropClose) return;
+        el.dataset.tkDropClose='1';
+        el.addEventListener('mouseenter',function(){
+          var mine=subs.filter(function(s){return triggerOf(s)===el;})[0];
+          if(!mine) closeSubs(null);
+        });
+      });
+    }
+    /* 2) 목록/작품수정: 문서 전체에서 가장 안쪽 요소만 제목 오른쪽으로 */
+    var head=document.getElementById('goods_head');
+    if(head){
+      var cand=[];
+      Array.prototype.forEach.call(document.querySelectorAll('#wrapBody a,#wrapBody button,#wrapBody input,#wrapBody span,#wrapBody div,#wrapBody li'),function(el){
+        var t=((el.textContent||el.value||'')+'').replace(/\s+/g,' ').trim();
+        if(!/^(작품\s*수정|목록|목록보기)$/.test(t)) return;
+        var hasSame=Array.prototype.some.call(el.querySelectorAll('*'),function(c){
+          return ((c.textContent||c.value||'')+'').replace(/\s+/g,' ').trim()===t;
+        });
+        if(!hasSame) cand.push(el);
+      });
+      if(cand.length){
+        var box=head.querySelector('.tk-head-btns');
+        if(!box){ box=document.createElement('div'); box.className='tk-head-btns'; head.appendChild(box); }
+        head.style.setProperty('position','relative','important');
+        head.style.setProperty('overflow','visible','important');
+        var title=head.querySelector('.goods_title');
+        var topPx=title?Math.max(0,title.offsetTop):34;
+        box.style.cssText='position:absolute !important;right:0 !important;top:'+topPx+'px !important;left:auto !important;bottom:auto !important;display:flex !important;align-items:center !important;justify-content:flex-end !important;gap:8px !important;margin:0 !important;padding:0 !important;z-index:6 !important;float:none !important;clear:none !important;width:auto !important';
+        if(title) title.style.setProperty('padding-right','190px','important');
+        cand.forEach(function(b){
+          if(b.parentElement!==box) box.appendChild(b);
+          [['position','static'],['float','none'],['margin','0'],['display','inline-flex'],['align-items','center'],['justify-content','center'],['min-height','34px'],['padding','0 14px'],['background','#fff'],['background-image','none'],['color','#171321'],['border','2px solid #e6dfe8'],['border-radius','999px'],['font-size','12px'],['font-weight','700'],['line-height','1.2'],['text-decoration','none'],['box-shadow','none'],['appearance','none'],['-webkit-appearance','none'],['box-sizing','border-box']].forEach(function(kv){ b.style.setProperty(kv[0],kv[1],'important'); });
+        });
+      }
+    }
+    /* 3) 현금영수증/계산서: .after 밖이어도 찾아 텍스트만으로 변환 */
+    var profile=document.getElementById('profile');
+    if(profile){
+      var cashEls=[];
+      Array.prototype.forEach.call(profile.querySelectorAll('*'),function(el){
+        if(el.classList&&el.classList.contains('tk-cash-chip')) return;
+        var t=(el.textContent||'').replace(/\s+/g,'');
+        if(t.indexOf('현금영수증')<0) return;
+        var deeper=Array.prototype.some.call(el.querySelectorAll('*'),function(c){
+          return (c.textContent||'').replace(/\s+/g,'').indexOf('현금영수증')>-1;
+        });
+        if(!deeper) cashEls.push(el);
+      });
+      cashEls.forEach(function(el){
+        var wrap=el;
+        if(!wrap.classList.contains('tk-cash-wrap')){
+          wrap.classList.add('tk-cash-wrap');
+          wrap.innerHTML='<span class="tk-cash-chip">현금영수증</span><span class="tk-cash-chip">계산서</span>';
+        }
+        var cur=wrap;
+        while(cur&&cur!==profile){
+          [['background','transparent'],['background-color','transparent'],['background-image','none'],['border','none'],['border-radius','0'],['box-shadow','none']].forEach(function(kv){ cur.style.setProperty(kv[0],kv[1],'important'); });
+          cur=cur.parentElement;
+        }
+        [['display','flex'],['justify-content','center'],['align-items','center'],['gap','22px'],['width','100%'],['padding','2px 0'],['height','auto'],['min-height','0'],['max-height','none']].forEach(function(kv){ wrap.style.setProperty(kv[0],kv[1],'important'); });
+      });
+      Array.prototype.forEach.call(profile.querySelectorAll('.tk-cash-chip'),function(el){
+        [['display','inline-block'],['flex','none'],['width','auto'],['height','auto'],['min-height','0'],['max-height','none'],['padding','0'],['margin','0'],['background','transparent'],['background-color','transparent'],['background-image','none'],['color','#ffd7e6'],['border','none'],['border-radius','0'],['box-shadow','none'],['font-size','12px'],['font-weight','700'],['letter-spacing','.22em'],['line-height','1.4'],['white-space','nowrap'],['opacity','1'],['visibility','visible']].forEach(function(kv){ el.style.setProperty(kv[0],kv[1],'important'); });
+      });
+    }
+    /* 4) 문의/후기 호버: 자손 인라인 핸들러까지 제거 + 마우스오버 시 흰 배경 강제 */
+    ['cont_qna','cont_after'].forEach(function(id){
+      var sec=document.getElementById(id); if(!sec) return;
+      Array.prototype.forEach.call(sec.querySelectorAll('*'),function(el){
+        el.removeAttribute('onmouseover'); el.removeAttribute('onmouseout');
+        el.onmouseover=null; el.onmouseout=null;
+      });
+      if(sec.dataset.tkNoHover) return;
+      sec.dataset.tkNoHover='1';
+      sec.addEventListener('mouseover',function(e){
+        var tr=e.target&&e.target.closest?e.target.closest('tr'):null;
+        if(!tr||!sec.contains(tr)) return;
+        tr.style.setProperty('background','#fff','important');
+        tr.style.setProperty('background-color','#fff','important');
+        tr.style.setProperty('background-image','none','important');
+        Array.prototype.forEach.call(tr.querySelectorAll('td,th'),function(c){
+          c.style.setProperty('background','#fff','important');
+          c.style.setProperty('background-color','#fff','important');
+          c.style.setProperty('background-image','none','important');
+          c.style.setProperty('box-shadow','none','important');
+        });
+        Array.prototype.forEach.call(tr.querySelectorAll('td *,th *'),function(c){
+          c.style.setProperty('background','transparent','important');
+          c.style.setProperty('background-color','transparent','important');
+          c.style.setProperty('background-image','none','important');
+          c.style.setProperty('box-shadow','none','important');
+        });
+      },true);
+    });
+  }
+  function run(){ [function(){fixPaging('paging2');},function(){fixPaging('paging3');},fixTags,fixBadge,fixText,fixDropdown,fixHeadBtns,fixInspect].forEach(function(f){ try{f();}catch(e){} }); }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',run); else run();
   [300,1000,2500,5000].forEach(function(ms){ setTimeout(run,ms); });
   /* 옵저버 제거: fixText/fixPaging이 관찰 대상 DOM을 수정해 무한 루프 발생 */
