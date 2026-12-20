@@ -556,6 +556,7 @@
     "/* 상품 헤더 베이스라인 정렬 */",
     "#goods_head>ul{display:flex !important;flex-wrap:wrap !important;align-items:baseline !important;gap:6px 16px !important;margin:0 !important;padding:0 !important}",
     "#goods_head .making,#goods_head .goods_num{display:inline-flex !important;align-items:baseline !important;margin:0 !important;padding:0 !important;line-height:1.3 !important;vertical-align:baseline !important;float:none !important}",
+    "#goods_head .goods_num{margin-left:auto !important;text-align:right !important}",
     "#goods_head .goods_title{flex:1 1 100% !important;margin:6px 0 0 !important;line-height:1.25 !important}"
 
   ].join("\n");
