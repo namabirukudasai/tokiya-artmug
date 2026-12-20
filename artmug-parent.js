@@ -132,7 +132,32 @@
     "#payment .guide{margin:12px 0 !important;padding:0 !important;text-align:center !important}",
     "#payment .btn_qna,#payment .btn_order{width:100% !important;max-width:100% !important;margin:0 !important}",
     "#payment .btn_qna{margin-bottom:10px !important}",
-    "#goodsOrder input,#goodsOrder select{max-width:100% !important}"
+    "#goodsOrder input,#goodsOrder select{max-width:100% !important}",
+    "#topUtil .menuTop{background:transparent !important;text-align:center !important}",
+    "#topUtil .menuTop:hover{color:#ff8fab !important}",
+    "#topUtil .menuTop_s{text-align:center !important;min-width:180px !important}",
+    "#topUtil .menuTop_s a{display:block !important;text-align:center !important;text-decoration:none !important}",
+    "#topUtil .menuTop_s ul{display:block !important;margin:0 !important;padding:10px 16px !important;text-align:center !important;border-radius:8px !important;box-sizing:border-box !important}",
+    "#topUtil .menuTop_s p{margin:0 !important;padding:0 !important;text-align:center !important;color:#171321 !important}",
+    "#topUtil .menuTop_s ul:hover{background:#fff0f4 !important}",
+    "#topUtil .menuTop_s a:hover ul{background:#fff0f4 !important}",
+    "#topUtil .menuTop_s a:hover p{color:#ff2e93 !important}",
+    "#topbtn1:hover,#topbtn2:hover{color:#fff !important}",
+    "#topbtn2:hover{background:rgba(255,255,255,.08) !important;border-color:#ff8fab !important}",
+    "#goods_head button:hover,#goods_head a[class*=btn]:hover{background:#fff0f4 !important;color:#ff2e93 !important;border-color:#ff2e93 !important}",
+    "#payment .btn_qna:hover{background:#fff0f4 !important;color:#ff2e93 !important;border-color:#ff2e93 !important}",
+    "#payment .btn_order:hover,#goodsOrder .addBtn:hover,#detailViews .btn_open_btn:hover,#cont_qna .sBtn1:hover,.confirm_box .btn1:hover{filter:brightness(1.06) !important;color:#fff !important}",
+    ".confirm_box .btn4:hover{background:#fff0f4 !important;color:#ff2e93 !important;border-color:#ff2e93 !important}",
+    "#payment .guide,#payment .guide font{color:#ff2e93 !important}",
+    "#cont_qna a:hover,#cont_after a:hover{color:#ff2e93 !important}",
+    "#detailViews>ul.tcenter{text-align:center !important}",
+    "#detailViews>ul.caution{text-align:center !important}",
+    "#cont_qna .listTh,#cont_after .listTh{text-align:center !important;vertical-align:middle !important}",
+    "#cont_qna td,#cont_after td{vertical-align:middle !important}",
+    "#paging2,#paging3{text-align:center !important}",
+    "#profile .contact a:hover{color:#ff2e93 !important}",
+    "#goodsOrder .opBox ul{border:1.5px solid var(--tk-line) !important;border-radius:10px !important;box-shadow:var(--tk-shadow-dark) !important;overflow:hidden !important;padding:6px !important;box-sizing:border-box !important}",
+    "#goodsOrder .opBox li{padding:8px 12px !important;border-radius:8px !important;text-align:left !important}"
 
   ].join("\n");
   try{
