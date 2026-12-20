@@ -745,7 +745,11 @@
     "html body div#wrapBody div#goods_head .tk-head-btns>*{flex:none !important;float:none !important;margin:0 !important;position:static !important;transform:none !important}",
     "html body div#wrapBody div#cont_qna table tbody tr:hover td,html body div#wrapBody div#cont_after table tbody tr:hover td{color:#171321 !important}",
     "html body div#wrapBody div#cont_qna table tbody tr:hover a,html body div#wrapBody div#cont_after table tbody tr:hover a,html body div#wrapBody div#cont_qna table tbody tr:hover a *,html body div#wrapBody div#cont_after table tbody tr:hover a *{color:#ff2e93 !important;text-decoration:none !important}",
-    "html body div#wrapBody div#cont_qna table tbody tr:hover td.qcontent .name,html body div#wrapBody div#cont_qna table tbody tr:hover td.qcontent .date{color:#4a4257 !important}"
+    "html body div#wrapBody div#cont_qna table tbody tr:hover td.qcontent .name,html body div#wrapBody div#cont_qna table tbody tr:hover td.qcontent .date{color:#4a4257 !important}",
+    "/* 검수 최종5: 목록/작품수정 제목 오른쪽 고정 — 헤더가 내용 폭으로 줄어들면 right:0이 왼쪽처럼 보이므로 폭 강제 */",
+    "html body div#wrapBody div#goods_head{display:block !important;width:100% !important;max-width:100% !important;box-sizing:border-box !important;position:relative !important;overflow:visible !important;float:none !important;clear:both !important}",
+    "html body div#wrapBody div#goods_head>ul{width:100% !important;max-width:100% !important;box-sizing:border-box !important}",
+    "html body div#wrapBody div#goods_head .tk-head-btns{position:absolute !important;right:0 !important;left:auto !important;display:flex !important;align-items:center !important;justify-content:flex-end !important;gap:8px !important;margin:0 !important;padding:0 !important;z-index:6 !important;float:none !important;clear:none !important;width:auto !important;transform:none !important}"
 
   ].join("\n");
   try{
@@ -933,18 +937,52 @@
   }
   function fixHeadBtns(){
     var head=document.getElementById('goods_head'); if(!head) return;
-    var btns=[];
-    Array.prototype.forEach.call((head.closest('.subContent')||head).querySelectorAll('a,button,input,span,div,li'),function(el){
-      var t=(el.textContent||el.value||'').trim();
-      var hasSameChild=Array.prototype.some.call(el.children||[],function(c){return (c.textContent||c.value||'').trim()===t;});
-      if(/^(작품\s*수정|목록|목록보기)$/.test(t)&&!hasSameChild) btns.push(el);
+    function labelOf(el){
+      var t=((el.textContent||'')+' '+(el.value||'')+' '+(el.getAttribute&&el.getAttribute('alt')||'')).replace(/\s+/g,'').trim();
+      if(t.length>10) return null;
+      if(t.indexOf('작품수정')>-1||t==='수정하기') return '작품수정';
+      if(t.indexOf('목록')>-1) return '목록';
+      return null;
+    }
+    var scope=document.getElementById('wrapBody')||document;
+    var cand=[];
+    Array.prototype.forEach.call(scope.querySelectorAll('a,button,input,img,span,div,li'),function(el){
+      if(el.closest&&el.closest('#topUtil,#cont_qna,#cont_after,#footer,#detailViews,#profile,#goodsInfo,#goodsOrder,.tk-head-btns')) return;
+      var label=labelOf(el); if(!label) return;
+      var deeper=Array.prototype.some.call(el.querySelectorAll?el.querySelectorAll('*'):[],function(c){ return !!labelOf(c); });
+      if(deeper) return;
+      var target=el;
+      if(el.tagName==='IMG'||el.tagName==='SPAN'){
+        var anc=el.closest&&el.closest('a,button');
+        if(anc) target=anc;
+      }
+      if(cand.indexOf(target)<0) cand.push(target);
+      target.dataset.tkHeadLabel=label;
     });
-    if(!btns.length) return;
+    if(!cand.length) return;
     var box=head.querySelector('.tk-head-btns');
     if(!box){ box=document.createElement('div'); box.className='tk-head-btns'; head.appendChild(box); }
-    head.style.setProperty('position','relative','important');
-    box.style.cssText='position:absolute !important;right:0 !important;top:34px !important;left:auto !important;display:flex !important;align-items:center !important;justify-content:flex-end !important;gap:8px !important;margin:0 !important;padding:0 !important;z-index:6 !important;float:none !important;width:auto !important';
-    btns.forEach(function(b){ if(b.parentElement!==box) box.appendChild(b); });
+    [['display','block'],['width','100%'],['max-width','100%'],['box-sizing','border-box'],['position','relative'],['overflow','visible'],['float','none'],['clear','both']].forEach(function(kv){ head.style.setProperty(kv[0],kv[1],'important'); });
+    var title=head.querySelector('.goods_title');
+    var mobile=window.innerWidth<=820;
+    var topPx=34;
+    if(title){
+      var hr=head.getBoundingClientRect(), tr=title.getBoundingClientRect();
+      topPx=mobile?Math.max(0,Math.round(tr.bottom-hr.top+8)):Math.max(0,Math.round(tr.top-hr.top));
+      title.style.setProperty('padding-right',mobile?'0':'190px','important');
+    }
+    box.style.cssText='position:absolute !important;right:0 !important;top:'+topPx+'px !important;left:auto !important;bottom:auto !important;display:flex !important;align-items:center !important;justify-content:flex-end !important;gap:8px !important;margin:0 !important;padding:0 !important;z-index:6 !important;float:none !important;clear:none !important;width:auto !important;transform:none !important';
+    var seen={};
+    cand.sort(function(a,b){ return a.dataset.tkHeadLabel===b.dataset.tkHeadLabel?0:(a.dataset.tkHeadLabel==='목록'?-1:1); });
+    cand.forEach(function(b){
+      var label=b.dataset.tkHeadLabel;
+      if(seen[label]){ b.style.setProperty('display','none','important'); return; }
+      seen[label]=1;
+      if(b.parentElement!==box) box.appendChild(b);
+      if(!b.textContent||!b.textContent.trim()) b.textContent=label;
+      [['position','static'],['float','none'],['clear','none'],['margin','0'],['display','inline-flex'],['align-items','center'],['justify-content','center'],['min-height','34px'],['padding','0 14px'],['background','#fff'],['background-color','#fff'],['background-image','none'],['color','#171321'],['border','2px solid #e6dfe8'],['border-radius','999px'],['font-size','12px'],['font-weight','700'],['line-height','1.2'],['text-decoration','none'],['box-shadow','none'],['appearance','none'],['-webkit-appearance','none'],['box-sizing','border-box'],['transform','none'],['white-space','nowrap']].forEach(function(kv){ b.style.setProperty(kv[0],kv[1],'important'); });
+      Array.prototype.forEach.call(b.querySelectorAll('img'),function(im){ im.style.setProperty('display','none','important'); });
+    });
   }
   function fixInspect(){
     /* 1) 드롭다운: 고객센터/회원정보 등 모든 .menuTop_s를 한 번에 관리.
@@ -1044,52 +1082,8 @@
         });
       });
     }
-    /* 2) 목록/작품수정: 텍스트·이미지(alt) 버튼 모두 찾아 제목 오른쪽으로.
-       이미지 버튼이면 클릭 가능한 조상(a/button)을 통째로 옮긴다. */
-    var head=document.getElementById('goods_head');
-    if(head){
-      function tkLabel(el){
-        return ((el.textContent||'')+' '+(el.value||'')+' '+(el.getAttribute&&el.getAttribute('alt')||'')+' '+(el.getAttribute&&el.getAttribute('title')||'')+' '+(el.getAttribute&&el.getAttribute('aria-label')||'')).replace(/\s+/g,'').trim();
-      }
-      var seenLabel={}, cand=[];
-      Array.prototype.forEach.call(document.querySelectorAll('#wrapBody a,#wrapBody button,#wrapBody input,#wrapBody img,#wrapBody span,#wrapBody div,#wrapBody li'),function(el){
-        if(el.closest&&el.closest('#topUtil,#cont_qna,#cont_after,#footer,#detailViews')) return;
-        var t=tkLabel(el);
-        var label=null;
-        if(t==='목록'||t==='목록보기') label='목록';
-        else if(t==='작품수정'||t==='수정하기') label='작품수정';
-        if(!label||seenLabel[label]) return;
-        var deeper=Array.prototype.some.call(el.querySelectorAll?el.querySelectorAll('*'):[],function(c){
-          var ct=tkLabel(c); return ct==='목록'||ct==='목록보기'||ct==='작품수정'||ct==='수정하기';
-        });
-        if(deeper) return;
-        var target=el;
-        if(el.tagName==='IMG'||el.tagName==='SPAN'){
-          var anc=el.closest&&el.closest('a,button');
-          if(anc&&tkLabel(anc).length<=12) target=anc;
-        }
-        seenLabel[label]=1;
-        cand.push({label:label,el:target});
-      });
-      if(cand.length){
-        cand.sort(function(x,y){ return x.label===y.label?0:(x.label==='목록'?-1:1); });
-        var box=head.querySelector('.tk-head-btns');
-        if(!box){ box=document.createElement('div'); box.className='tk-head-btns'; head.appendChild(box); }
-        head.style.setProperty('position','relative','important');
-        head.style.setProperty('overflow','visible','important');
-        var title=head.querySelector('.goods_title');
-        var topPx=title?Math.max(0,title.offsetTop):34;
-        [['position','absolute'],['right','0'],['top',topPx+'px'],['left','auto'],['bottom','auto'],['display','flex'],['align-items','center'],['justify-content','flex-end'],['gap','8px'],['margin','0'],['padding','0'],['z-index','6'],['float','none'],['clear','none'],['width','auto'],['transform','none']].forEach(function(kv){ box.style.setProperty(kv[0],kv[1],'important'); });
-        if(title) title.style.setProperty('padding-right','190px','important');
-        cand.forEach(function(item){
-          var b=item.el;
-          if(b.parentElement!==box) box.appendChild(b);
-          if(!b.textContent||!b.textContent.trim()) b.textContent=item.label;
-          [['position','static'],['float','none'],['clear','none'],['margin','0'],['display','inline-flex'],['align-items','center'],['justify-content','center'],['min-height','34px'],['padding','0 14px'],['background','#fff'],['background-color','#fff'],['background-image','none'],['color','#171321'],['border','2px solid #e6dfe8'],['border-radius','999px'],['font-size','12px'],['font-weight','700'],['line-height','1.2'],['text-decoration','none'],['box-shadow','none'],['appearance','none'],['-webkit-appearance','none'],['box-sizing','border-box'],['transform','none'],['white-space','nowrap']].forEach(function(kv){ b.style.setProperty(kv[0],kv[1],'important'); });
-          Array.prototype.forEach.call(b.querySelectorAll('img'),function(im){ im.style.setProperty('display','none','important'); });
-        });
-      }
-    }
+    /* 2) 목록/작품수정: fixHeadBtns와 동일 로직 재적용 */
+    fixHeadBtns();
     /* 3) 현금영수증/계산서: .after 밖이어도 찾아 텍스트만으로 변환 */
     var profile=document.getElementById('profile');
     if(profile){
@@ -1213,8 +1207,9 @@
       schedule();
     }
   });
-  /* 스크롤은 rAF를 거치지 않고 즉시 전송: 하단바가 한 프레임 늦게 따라오는 문제 방지 */
-  window.addEventListener('scroll', sendViewport, {passive:true});
+  /* 스크롤 전송은 rAF로 프레임당 1회만 합친다. 이벤트마다 즉시 postMessage하면
+     메시지가 쌓여 자식 배치가 몰아서 처리되며 하단바가 뚝뚝 끊긴다(최근 회귀 원인). */
+  window.addEventListener('scroll', schedule, {passive:true});
   window.addEventListener('resize', schedule);
   window.addEventListener('load', schedule);
   schedule();
