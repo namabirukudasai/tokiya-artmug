@@ -1870,7 +1870,7 @@ html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:c
   if(!embedded){ return; }
   document.documentElement.classList.add('tk-embedded');
 
-  var view = {top:0, height:800};
+  var view = {top:0, height:800, layoutHeight:0, frameHeight:0};
   var bar = document.getElementById('bottomBar');
   var pill = document.getElementById('barPill');
   var links = bar ? Array.prototype.slice.call(bar.querySelectorAll('a[data-nav]')) : [];
@@ -1915,21 +1915,38 @@ html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:c
       }
     }
   }
+  function effHeight(){
+    /* PC에서는 visualViewport가 실제 화면보다 작게 잡히는 경우가 있어
+       레이아웃 높이와 비교해 큰 쪽을 화면 높이로 쓴다 (모바일은 툴바
+       때문에 visualViewport가 정확하므로 그대로 쓴다). */
+    return window.innerWidth >= 900 ? Math.max(view.height, view.layoutHeight || 0) : view.height;
+  }
+  function offsetLeft(el){
+    var x = 0;
+    while(el){ x += el.offsetLeft || 0; el = el.offsetParent; }
+    return x;
+  }
   function place(){
     if(!cachedH) refreshCache();
     var h = cachedH;
-    if(view.height !== lastVh){
-      lastVh = view.height;
-      document.documentElement.style.setProperty('--tk-vh', view.height + 'px');
+    var vh = effHeight();
+    if(!(modal && !modal.hidden) && vh !== lastVh){
+      lastVh = vh;
+      document.documentElement.style.setProperty('--tk-vh', vh + 'px');
     }
     if(bar){
       /* 그림자(14px)가 화면/iframe 경계에서 잘리지 않게 아래 여백 18px.
          핫패스에서 offsetHeight 등 레이아웃 읽기를 하지 않고, 정수 반올림 없이
          소수점 위치 그대로 배치해 스크롤과 같은 속도로 움직이게 한다.
          본문 끝에서는 top이 본문 높이에 묶여 도킹(함께 올라감)된다. */
-      var top = view.top + view.height - barH - 18;
-      var vis = (view.top + view.height < barH + 32) ? 'hidden' : '';
-      top = Math.max(18, Math.min(top, h - barH - 18));
+      var top = view.top + vh - barH - 18;
+      var vis = (view.top + vh < barH + 32) ? 'hidden' : '';
+      /* 도킹 기준은 캐시한 문서 높이가 아니라 부모가 보낸 iframe 실제
+         높이로 잡는다. 캐시가 실제보다 작으면 포트폴리오 더보기·해시태그
+         구간에서 바가 먼저 도킹돼 사라져 보이고, 크면 iframe 밖으로
+         나가 잘린다. */
+      var limit = view.frameHeight > 0 ? view.frameHeight : h;
+      top = Math.max(18, Math.min(top, limit - barH - 18));
       if(lastBarTop === null || Math.abs(top - lastBarTop) > 0.01){
         lastBarTop = top;
         bar.style.transform = 'translate3d(0,' + top.toFixed(2) + 'px,0)';
@@ -1937,13 +1954,32 @@ html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:c
       if(vis !== lastBarVis){ lastBarVis = vis; bar.style.visibility = vis; }
     }
     if(modal && !modal.hidden){
-      /* 모바일 브라우저 툴바가 접히고 펴지며 실제 보이는 높이가 달라져도
-         상하단에 밝은 틈이 생기지 않게, 화면 위아래로 넉넉히 확장해 덮는다.
-         대칭 확장이라 박스는 화면 중앙 그대로 유지된다. */
-      var over = window.innerWidth >= 900 ? 40 : Math.max(240, Math.round(view.height * 0.3));
+      /* 갤러리는 iframe 안에서만 그려진다. 포트폴리오처럼 본문 끝부분에서
+         열면 iframe 하단이 화면 안에 들어와 있어, 화면 전체 높이로 잡은
+         모달 박스가 iframe 경계에서 잘린다. 그래서 실제로 보이는 iframe
+         구간(visibleTop~visibleBottom) 안에 모달과 박스를 맞춘다.
+         구간 밖으로 확장하는 over는 iframe 안에 여유가 있을 때만 쓴다. */
+      var frameH = view.frameHeight > 0 ? view.frameHeight : h;
+      var visibleTop = Math.max(0, view.top);
+      var visibleBottom = Math.min(frameH, view.top + vh);
+      var visibleH = Math.max(0, visibleBottom - visibleTop);
+      var over = window.innerWidth >= 900 ? 40 : Math.max(240, Math.round(vh * 0.3));
+      var overTop = visibleTop > 0 ? over : 0;
+      var overBottom = visibleBottom < frameH ? over : 0;
       var modalBase = modal.offsetParent ? offsetTop(modal.offsetParent) : 0;
-      modal.style.top = Math.round(view.top - over - modalBase) + 'px';
-      modal.style.height = Math.round(view.height + over * 2) + 'px';
+      var modalBaseLeft = modal.offsetParent ? offsetLeft(modal.offsetParent) : 0;
+      modal.style.top = Math.round(visibleTop - overTop - modalBase) + 'px';
+      modal.style.height = Math.round(visibleH + overTop + overBottom) + 'px';
+      /* 모달은 wrap(최대 1060px) 안에 있어 left/right:0이면 어두운 배경이
+         wrap 폭까지만 덮인다. iframe 전체 폭을 덮게 왼쪽을 당기고 폭을 맞춘다. */
+      modal.style.left = Math.round(-modalBaseLeft) + 'px';
+      modal.style.right = 'auto';
+      modal.style.width = window.innerWidth + 'px';
+      /* 박스 최대 높이는 보이는 구간 기준이라야 하단이 잘리지 않는다 */
+      if(visibleH !== lastVh){
+        lastVh = visibleH;
+        document.documentElement.style.setProperty('--tk-vh', visibleH + 'px');
+      }
     }
     /* 문의 요약 따라오기 (PC): 오프셋은 refreshCache에서 캐시한 값만 사용 */
     if(window.innerWidth >= 900 && checkCard && formGrid){
@@ -1977,6 +2013,8 @@ html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:c
     if(d.type === 'tokiya:viewport'){
       view.top = +d.top || 0;
       view.height = +d.height || view.height;
+      view.layoutHeight = +d.layoutHeight || 0;
+      view.frameHeight = +d.frameHeight || 0;
       /* 프레임당 1회만 배치: 메시지마다 즉시 배치하면 프레임 중간에 그려져 끊긴다 */
       if(!placeTicking){
         placeTicking = true;

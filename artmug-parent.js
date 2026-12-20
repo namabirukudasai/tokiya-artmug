@@ -30,7 +30,7 @@
     }
   }
   grantAutoplay();
-  var lastTop = null, lastHeight = null;
+  var lastTop = null, lastHeight = null, lastLayout = null, lastFrame = null;
   function sendViewport(){
     var f = frame();
     if(!f || !f.contentWindow) return;
@@ -38,9 +38,14 @@
     var vv = window.visualViewport;
     var top = -r.top + (vv ? vv.offsetTop : 0);
     var height = (vv && vv.height) || window.innerHeight || document.documentElement.clientHeight;
-    if(top === lastTop && height === lastHeight) return;
-    lastTop = top; lastHeight = height;
-    f.contentWindow.postMessage({type:'tokiya:viewport', top:top, height:height}, ORIGIN);
+    /* PC에서 visualViewport 높이가 실제 화면보다 작게 잡히면 갤러리 모달
+       하단이 잘려 보이므로 레이아웃 높이도 함께 보낸다. iframe 실제 높이도
+       보내 자식이 모달·하단바를 iframe 경계 안에서 배치하게 한다. */
+    var layoutHeight = window.innerHeight || document.documentElement.clientHeight || height;
+    var frameHeight = r.height;
+    if(top === lastTop && height === lastHeight && layoutHeight === lastLayout && frameHeight === lastFrame) return;
+    lastTop = top; lastHeight = height; lastLayout = layoutHeight; lastFrame = frameHeight;
+    f.contentWindow.postMessage({type:'tokiya:viewport', top:top, height:height, layoutHeight:layoutHeight, frameHeight:frameHeight}, ORIGIN);
   }
 
   /* 아트머그 문의창 열기: 문의 작성 페이지로 이동한다.
