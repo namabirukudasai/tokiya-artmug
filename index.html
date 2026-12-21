@@ -2084,6 +2084,8 @@ html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-box"]{max-height:calc(var(
 html.tk-embedded:not(.tk-email) #tokiya-page [data-tokiya~="bottom-bar"]{visibility:hidden !important}
 html.tk-embedded.tk-modal-open #tokiya-page [data-tokiya~="bottom-bar"]{visibility:hidden !important}
 html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:calc(var(--tk-vh,800px) * .68)}
+/* 메일 버전 앵커 이동 시 섹션 제목이 화면 맨 위에 붙지 않게 여백을 둔다 */
+html.tk-embedded.tk-email #tokiya-page [id]{scroll-margin-top:24px}
 </style>
 <script>
 (function(){
@@ -2311,11 +2313,15 @@ html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:c
       var id = a.getAttribute('href').slice(1);
       var el = id && document.getElementById(id);
       if(el){
-        e.preventDefault();
         if(a.hasAttribute('data-nav')){ spyArmed = true; lockUntil = Date.now() + 1200; movePill(a); }
         if(emailMode && !parentCoop){
-          window.scrollTo({top: Math.max(0, offsetTop(el) - 24), behavior:'smooth'});
+          /* 홈페이지(크리에이터링크)는 부모가 postMessage를 받지 않고
+             iframe 높이가 본문 전체 높이로 고정돼 있어, iframe 내부
+             스크롤로는 화면이 움직이지 않는다. 기본 앵커 이동을 막지
+             않으면 브라우저가 부모 페이지까지 함께 스크롤해 해당
+             섹션을 화면에 보여준다. */
         }else{
+          e.preventDefault();
           post({type:'tokiya:scrollTo', top: Math.max(0, offsetTop(el) - 24)});
         }
       }
@@ -2353,7 +2359,82 @@ html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:c
     movePill(links[0]);
     requestAnimationFrame(function(){ pill.style.transition = ''; });
   }
-  if(emailMode){
+  if(emailMode && 'IntersectionObserver' in window && root){
+    /* 홈페이지 임베드는 iframe 높이가 본문 전체 높이로 고정되고
+       스크롤은 부모 페이지에서 일어난다. 그래서 window.innerHeight와
+       내부 scrollY로는 실제 보이는 구간을 알 수 없고, 하단바가
+       iframe 맨 아래에 머물렀다. 본문 전체에 일정 간격의 감지
+       구간을 깔면 IntersectionObserver가 부모 화면에 실제로
+       보이는 구간(intersectionRect)을 알려주므로, 그 구간의
+       아래쪽에 하단바를 붙인다. 부모가 tokiya:viewport를 보내오는
+       환경에서는 그 값을 우선하고 이 감지는 멈춘다. */
+    view.top = 0;
+    view.height = 0; /* 첫 감지 전에는 하단바를 숨긴다 */
+    view.layoutHeight = 0;
+    view.frameHeight = docHeight();
+    var SEG = 160;
+    var segBox = document.createElement('div');
+    segBox.setAttribute('aria-hidden', 'true');
+    segBox.style.cssText = 'position:absolute;top:0;left:0;width:1px;opacity:0;pointer-events:none;z-index:-1';
+    root.appendChild(segBox);
+    var segState = [];
+    var segObserver = null;
+    var segDocH = 0;
+    function applyVisible(){
+      if(parentCoop) return;
+      var top = Infinity, bottom = -Infinity;
+      segState.forEach(function(s){
+        if(s){ if(s.top < top) top = s.top; if(s.bottom > bottom) bottom = s.bottom; }
+      });
+      if(bottom <= top){
+        if(bar && lastBarVis !== 'hidden'){ lastBarVis = 'hidden'; bar.style.visibility = 'hidden'; }
+        return;
+      }
+      view.top = top;
+      view.height = bottom - top;
+      view.layoutHeight = view.height;
+      view.frameHeight = docHeight();
+      placeBarSnap();
+      scheduleRest();
+    }
+    function buildSegments(){
+      var h = docHeight();
+      if(!h || Math.abs(h - segDocH) <= SEG) return;
+      segDocH = h;
+      if(segObserver) segObserver.disconnect();
+      segBox.style.height = h + 'px';
+      segBox.innerHTML = '';
+      segState = [];
+      var thresholds = [];
+      for(var i = 0; i <= SEG; i++) thresholds.push(i / SEG);
+      segObserver = new IntersectionObserver(function(entries){
+        var sy = window.scrollY || window.pageYOffset || 0;
+        entries.forEach(function(en){
+          var idx = +en.target.getAttribute('data-seg');
+          var r = en.intersectionRect;
+          segState[idx] = (en.isIntersecting && r && r.height > 0)
+            ? {top: r.top + sy, bottom: r.bottom + sy}
+            : null;
+        });
+        applyVisible();
+      }, {threshold: thresholds});
+      var count = Math.ceil(h / SEG);
+      for(var j = 0; j < count; j++){
+        var seg = document.createElement('div');
+        seg.setAttribute('data-seg', j);
+        seg.style.cssText = 'position:absolute;left:0;width:1px;top:' + (j * SEG) + 'px;height:' + SEG + 'px';
+        segBox.appendChild(seg);
+        segState.push(null);
+        segObserver.observe(seg);
+      }
+    }
+    buildSegments();
+    if('ResizeObserver' in window){
+      new ResizeObserver(function(){ buildSegments(); }).observe(root);
+    }
+    window.addEventListener('load', buildSegments);
+    [500, 1500, 3000].forEach(function(ms){ setTimeout(buildSegments, ms); });
+  }else if(emailMode){
     var syncInternal = function(){
       if(parentCoop) return;
       view.top = window.scrollY || window.pageYOffset || 0;
