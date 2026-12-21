@@ -624,7 +624,7 @@
 #tokiya-page [data-tokiya~="pf-yt-btn"]:hover{background:rgba(23,19,33,.9)}
 #tokiya-page [data-tokiya~="pf-yt-btn"]:focus-visible{outline:2px solid #ff2e93;outline-offset:2px}
 #tokiya-page [data-tokiya~="pf-yt-btn"] svg{display:block;width:16px;height:16px;fill:currentColor}
-@media(hover:none){#tokiya-page [data-tokiya~="pf-yt-btn"]{pointer-events:none}#tokiya-page [data-tokiya~="pf-thumb"][data-tokiya~="pf-show"] [data-tokiya~="pf-yt-btn"]{pointer-events:auto}}
+@media(hover:none){#tokiya-page [data-tokiya~="pf-yt-btn"]{pointer-events:none}#tokiya-page [data-tokiya~="pf-thumb"][data-tokiya~="pf-show"] [data-tokiya~="pf-yt-btn"]{pointer-events:auto}#tokiya-page [data-tokiya~="pf-thumb"][data-tokiya~="playing"] [data-tokiya~="pf-yt-ui"]{opacity:1}#tokiya-page [data-tokiya~="pf-thumb"][data-tokiya~="playing"] [data-tokiya~="pf-yt-btn"]{pointer-events:auto}}
 #tokiya-page [data-tokiya~="pf-meta"]{display:flex;align-items:center;gap:8px;margin-top:7px;text-align:left}
 #tokiya-page [data-tokiya~="pf-meta"] [data-tokiya~="pf-name"]{flex:1 1 auto;min-width:0;margin-top:0}
 #tokiya-page [data-tokiya~="pf-cat"]{display:flex;gap:8px;justify-content:center;margin-bottom:22px;text-align:center}
@@ -1756,6 +1756,12 @@ function buildStacks(){
     function flashUi(){
       tkAdd(btn,'pf-show');
       clearTimeout(showTimer);
+      /* 터치 기기는 hover가 없어 pf-show가 1.2초 뒤 사라지면, 컨트롤이
+         화면에 보여도 버튼이 pointer-events:none이라 탭이 영상으로
+         통과해 일시정지만 됐다(아이폰 실기기). 터치에서는 숨기지 않는다. */
+      var noHover=false;
+      try{ noHover=window.matchMedia('(hover: none)').matches; }catch(err){}
+      if(noHover) return;
       showTimer=setTimeout(function(){ tkRemove(btn,'pf-show'); },1200);
     }
     function togglePlay(){
@@ -1786,11 +1792,18 @@ function buildStacks(){
       /* 전체화면 권한 체인: 이 문서는 아트머그 안 iframe이라, 부모 페이지의
          Permissions-Policy가 막으면 요소 전체화면이 거부된다. 그때 새 탭으로
          빠지지 않고 부모(아트머그 문서)에 전체화면 오버레이를 열어달라고
-         요청한다. 아이폰 사파리는 요소 전체화면을 지원하지 않아 유튜브
-         새 탭으로 연다. 옵션 객체({navigationUI})는 브라우저에 따라 거부
+         요청한다. 아이폰 사파리는 요소 전체화면을 지원하지 않아 같은
+         부모 오버레이로 연다. 옵션 객체({navigationUI})는 브라우저에 따라 거부
          사유가 되므로 쓰지 않고, 재시도로 사용자 제스처를 소모하지 않는다. */
       function openYoutube(){
-        window.open('https://www.youtube.com/watch?v='+id,'_blank','noopener');
+        var w=null;
+        try{ w=window.open('https://www.youtube.com/watch?v='+id,'_blank','noopener'); }catch(err){}
+        if(!w){
+          /* 아이폰에서 iframe 안 새 탭이 막히면 아무 반응이 없었다.
+             막히면 최상위 페이지를 유튜브로 보내 최소한 영상은 열리게 한다. */
+          try{ window.top.location.href='https://www.youtube.com/watch?v='+id; }
+          catch(err){ location.href='https://www.youtube.com/watch?v='+id; }
+        }
       }
       function askParent(){
         try{
@@ -1801,7 +1814,21 @@ function buildStacks(){
       }
       var embedded=false;
       try{ embedded=window.parent!==window; }catch(err){ embedded=true; }
-      if(/iPhone|iPod/.test(navigator.userAgent||'')){ openYoutube(); flashUi(); return; }
+      if(/iPhone|iPod/.test(navigator.userAgent||'')){
+        /* 아이폰은 요소 전체화면이 안 되고 iframe 안 새 탭도 막힐 수 있어,
+           아트머그 임베드에서는 부모 전체화면 오버레이를 연다(PC 폴백과 동일).
+           부모가 응답하지 않으면 유튜브를 연다. 메일 버전 임베드는 부모
+           스크립트가 없어 바로 유튜브로 간다. */
+        var mailMode=(typeof TK_CONTACT_EMAIL!=='undefined'&&TK_CONTACT_EMAIL);
+        if(embedded&&!mailMode){
+          btn._tkFsAck=false;
+          askParent();
+          setTimeout(function(){
+            if(!btn._tkFsAck&&document.contains(btn)) openYoutube();
+          },900);
+        }else openYoutube();
+        flashUi(); return;
+      }
       if(btn.requestFullscreen){
         var pr=null;
         try{ pr=btn.requestFullscreen(); }catch(err){ pr=null; }
@@ -1820,6 +1847,7 @@ function buildStacks(){
       if(!document.contains(frame)){ window.removeEventListener('message',onParentMsg); return; }
       var d=e.data||{};
       if(d.type==='tokiya:fullscreen-open'){
+        btn._tkFsAck=true;
         ytCmd('pauseVideo'); isPlaying=false; setIcons();
       }else if(d.type==='tokiya:fullscreen-closed'){
         if(typeof d.time==='number'&&d.time>0) ytCmd('seekTo',[d.time,true]);
@@ -1831,6 +1859,7 @@ function buildStacks(){
     document.addEventListener('webkitfullscreenchange',function(){ if(document.contains(btn)){ setFsIcon(); flashUi(); } });
     setFsIcon();
     setIcons();
+    flashUi();
     function ytCmd(func,args){
       try{ frame.contentWindow.postMessage(JSON.stringify({event:'command',func:func,args:args||[]}),'https://www.youtube.com'); }catch(e){}
     }
@@ -1862,6 +1891,7 @@ function buildStacks(){
     });
   }
   gridEl.addEventListener('click',function(e){
+    if(e.target.closest('[data-tokiya~="pf-yt-btn"]')) return;
     var btn=e.target.closest('[data-pf-id]'); if(!btn) return;
     if(btn.querySelector('iframe')){ if(btn._tkToggle) btn._tkToggle(); return; }
     play(btn);
