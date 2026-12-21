@@ -68,107 +68,117 @@
      메일 버전 홈페이지 임베드는 이 스크립트를 쓰지 않아 본문 바를 쓴다.
      아트머그 모바일에서는 스크립트로 만든 <style>이 적용되지 않아
      같은 값을 인라인 스타일로 붙인다. */
-  var parentBar = null, parentPill = null, parentLinks = [], parentActive = 'schedule';
+  var parentBar = null, parentTable = null, parentLinks = [], parentActive = 'schedule';
   function setImp(el, prop, val){ el.style.setProperty(prop, val, 'important'); }
+  /* grid/flex/float 인라인이 실환경에서 무시돼 항목이 붙고 줄이 밀렸다.
+     table/tr/td + 퍼센트 너비 속성으로 한 줄 균등 배치를 구조 자체로 강제한다.
+     너비는 속성(width="18%")과 인라인 스타일을 함께 지정해 한쪽이 무시돼도 유지된다. */
   function applyParentBarStyles(){
     if(!parentBar) return;
     var b = parentBar;
     setImp(b,'position','fixed');
     setImp(b,'left','18px'); setImp(b,'right','18px');
     setImp(b,'bottom','calc(18px + max(env(safe-area-inset-bottom,0px),0px))');
-    setImp(b,'background','#111'); setImp(b,'color','#fff');
+    setImp(b,'background','#111'); setImp(b,'background-color','#111');
+    setImp(b,'color','#fff');
     b.style.setProperty('-webkit-text-fill-color','#fff','important');
     setImp(b,'border-radius','999px'); setImp(b,'padding','6px');
-    /* grid/flex 인라인이 실기기에서 안 먹어 항목이 밀리고 ↑가 둘째 줄로
-       떨어졌다. float + JS 실측 픽셀 너비로 한 줄을 강제한다. */
-    setImp(b,'display','block');
-    setImp(b,'height','52px');
-    setImp(b,'overflow','hidden'); setImp(b,'white-space','nowrap');
-    setImp(b,'text-align','center');
-    setImp(b,'font-size','clamp(9px,2.6vw,12px)');
-    setImp(b,'font-weight','700'); setImp(b,'letter-spacing','-.04em');
-    setImp(b,'font-family','Pretendard,-apple-system,BlinkMacSystemFont,"Malgun Gothic",sans-serif');
+    setImp(b,'display','block'); setImp(b,'overflow','hidden');
+    setImp(b,'white-space','nowrap'); setImp(b,'text-align','center');
     setImp(b,'max-width','680px');
     setImp(b,'margin-top','0'); setImp(b,'margin-bottom','0');
     setImp(b,'margin-left','auto'); setImp(b,'margin-right','auto');
     setImp(b,'box-shadow','0 6px 14px rgba(23,19,33,.28)');
     setImp(b,'z-index','2147483647'); setImp(b,'box-sizing','border-box');
+    if(parentTable){
+      var t = parentTable;
+      t.setAttribute('width','100%');
+      t.setAttribute('cellspacing','0'); t.setAttribute('cellpadding','0');
+      t.setAttribute('border','0');
+      setImp(t,'width','100%'); setImp(t,'table-layout','fixed');
+      setImp(t,'border-collapse','collapse'); setImp(t,'border-spacing','0');
+      setImp(t,'margin','0'); setImp(t,'padding','0'); setImp(t,'border','0');
+      setImp(t,'background','transparent'); setImp(t,'color','#fff');
+    }
     parentLinks.forEach(function(a){
+      var td = a.parentElement;
+      var isTop = a.hasAttribute('data-tk-top');
+      var pct = isTop ? '10%' : '18%';
+      if(td){
+        td.setAttribute('width', pct);
+        td.setAttribute('align','center'); td.setAttribute('valign','middle');
+        setImp(td,'width',pct); setImp(td,'padding','0'); setImp(td,'margin','0');
+        setImp(td,'border','0'); setImp(td,'background','transparent');
+        setImp(td,'text-align','center'); setImp(td,'vertical-align','middle');
+        setImp(td,'color','#fff'); setImp(td,'box-sizing','border-box');
+        td.style.setProperty('-webkit-text-fill-color','#fff','important');
+      }
+      setImp(a,'display','block'); setImp(a,'width','100%');
+      setImp(a,'float','none'); setImp(a,'position','static');
       setImp(a,'color','#fff'); setImp(a,'text-decoration','none');
       a.style.setProperty('-webkit-text-fill-color','#fff','important');
-      setImp(a,'padding-top','0'); setImp(a,'padding-right','2px');
-      setImp(a,'padding-bottom','0'); setImp(a,'padding-left','2px');
-      setImp(a,'margin','0');
-      setImp(a,'border-radius','999px');
-      setImp(a,'display','block'); setImp(a,'float','left');
-      setImp(a,'text-align','center');
+      setImp(a,'opacity','1');
+      setImp(a,'padding','0'); setImp(a,'margin','0');
+      setImp(a,'border-radius','999px'); setImp(a,'text-align','center');
       setImp(a,'height','40px'); setImp(a,'min-height','40px');
-      setImp(a,'min-width','0'); setImp(a,'overflow','hidden');
-      setImp(a,'line-height','40px'); setImp(a,'position','relative');
-      var innerW = (b.clientWidth || 0) - 12;
-      if(innerW > 100){
-        var topW = 38;
-        var linkW = Math.floor((innerW - topW) / 5);
-        setImp(a,'width', (a.hasAttribute('data-tk-top') ? topW : linkW) + 'px');
-      }
-      setImp(a,'z-index','1'); setImp(a,'white-space','nowrap');
-      setImp(a,'box-sizing','border-box');
+      setImp(a,'line-height','40px'); setImp(a,'white-space','nowrap');
+      setImp(a,'overflow','hidden'); setImp(a,'box-sizing','border-box');
+      setImp(a,'font-size','12px'); setImp(a,'font-weight','700');
+      setImp(a,'letter-spacing','-.05em');
+      setImp(a,'font-family','Pretendard,-apple-system,BlinkMacSystemFont,"Malgun Gothic",sans-serif');
       a.style.setProperty('-webkit-tap-highlight-color','transparent');
-      if(a.hasAttribute('data-tk-top')){
-        if(a.getAttribute('data-tk-target') !== parentActive)
-          setImp(a,'background','rgba(255,255,255,.08)');
-        setImp(a,'min-height','40px'); setImp(a,'height','40px');
-        setImp(a,'line-height','40px');
+      if(isTop){
+        setImp(a,'background','rgba(255,255,255,.08)');
         var arrow = a.querySelector('span');
         if(arrow){
           setImp(arrow,'color','#ff8fab'); setImp(arrow,'font-size','16px');
           arrow.style.setProperty('-webkit-text-fill-color','#ff8fab','important');
-          setImp(arrow,'line-height','1'); setImp(arrow,'font-weight','800');
+          setImp(arrow,'line-height','40px'); setImp(arrow,'font-weight','800');
         }
-      }
-    });
-    if(parentPill){
-      /* pill span이 grid 첫 칸을 차지해 전체가 밀리던 원인이라 아예 숨기고,
-         현재 위치 강조는 활성 링크 배경으로 표시한다. */
-      setImp(parentPill,'display','none');
-    }
-    parentLinks.forEach(function(a){
-      if(a.hasAttribute('data-tk-top')) return;
-      if(a.getAttribute('data-tk-target') === parentActive)
+      }else if(a.getAttribute('data-tk-target') === parentActive){
         setImp(a,'background','linear-gradient(90deg,#ff7a59,#ff2e93)');
-      else
+        setImp(a,'background-color','#ff2e93');
+      }else{
         setImp(a,'background','transparent');
+        setImp(a,'background-color','transparent');
+      }
     });
   }
   function ensureParentBar(){
     if(parentBar && !document.contains(parentBar)){
-      parentBar = null; parentPill = null; parentLinks = [];
+      parentBar = null; parentTable = null; parentLinks = [];
     }
     if(parentBar || !document.body) return;
     var existing = document.getElementById('tk-parent-bar');
-    if(existing){
+    if(existing && existing.querySelector('table')){
       parentBar = existing;
-      parentPill = existing.querySelector('#tk-parent-pill');
+      parentTable = existing.querySelector('table');
       parentLinks = Array.prototype.slice.call(existing.querySelectorAll('a[data-tk-target]'));
       applyParentBarStyles();
       bindParentLinks();
-      setParentActive(parentActive);
       return;
     }
+    if(existing && existing.parentNode) existing.parentNode.removeChild(existing);
     var nav = document.createElement('nav');
     nav.id = 'tk-parent-bar';
     nav.setAttribute('aria-label', 'TOKIYA 메뉴');
-    var pill = document.createElement('span');
-    pill.id = 'tk-parent-pill';
-    pill.setAttribute('aria-hidden', 'true');
-    nav.appendChild(pill);
+    var table = document.createElement('table');
+    table.setAttribute('width','100%');
+    table.setAttribute('cellspacing','0'); table.setAttribute('cellpadding','0');
+    table.setAttribute('border','0'); table.setAttribute('role','presentation');
+    var tbody = document.createElement('tbody');
+    var tr = document.createElement('tr');
     [['schedule','작업일정'],['notice','공지사항'],['quote','견적확인'],['inquiry','문의양식'],['portfolio','포트폴리오']].forEach(function(item){
+      var td = document.createElement('td');
+      td.setAttribute('width','18%'); td.setAttribute('align','center');
       var a = document.createElement('a');
       a.href = '#';
       a.setAttribute('data-tk-target', item[0]);
       a.textContent = item[1];
-      nav.appendChild(a);
+      td.appendChild(a); tr.appendChild(td);
     });
+    var topTd = document.createElement('td');
+    topTd.setAttribute('width','10%'); topTd.setAttribute('align','center');
     var top = document.createElement('a');
     top.href = '#';
     top.setAttribute('data-tk-target', 'top');
@@ -178,15 +188,14 @@
     arrow.setAttribute('aria-hidden', 'true');
     arrow.textContent = '↑';
     top.appendChild(arrow);
-    nav.appendChild(top);
+    topTd.appendChild(top); tr.appendChild(topTd);
+    tbody.appendChild(tr); table.appendChild(tbody); nav.appendChild(table);
     document.body.appendChild(nav);
     parentBar = nav;
-    parentPill = pill;
+    parentTable = table;
     parentLinks = Array.prototype.slice.call(nav.querySelectorAll('a[data-tk-target]'));
     applyParentBarStyles();
     bindParentLinks();
-    setParentActive(parentActive);
-    requestAnimationFrame(function(){ applyParentBarStyles(); setParentActive(parentActive); });
   }
   function bindParentLinks(){
     parentLinks.forEach(function(a){
