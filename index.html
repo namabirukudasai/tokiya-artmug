@@ -2083,6 +2083,9 @@ html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-box"]{max-height:calc(var(
    메일 버전은 부모 바가 없으므로 본문 바를 그대로 쓴다. */
 html.tk-embedded:not(.tk-email) #tokiya-page [data-tokiya~="bottom-bar"]{visibility:hidden !important}
 html.tk-embedded.tk-modal-open #tokiya-page [data-tokiya~="bottom-bar"]{visibility:hidden !important}
+/* 홈페이지 부모 스크립트(creatorlink-parent.js)가 부모 문서에 fixed 바를
+   직접 붙인 경우 본문 안 바는 숨긴다 (바 하나만 보이게) */
+html.tk-embedded.tk-parent-bar #tokiya-page [data-tokiya~="bottom-bar"]{visibility:hidden !important}
 html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:calc(var(--tk-vh,800px) * .68)}
 /* 메일 버전 앵커 이동 시 섹션 제목이 화면 맨 위에 붙지 않게 여백을 둔다 */
 html.tk-embedded.tk-email #tokiya-page [id]{scroll-margin-top:24px}
@@ -2149,8 +2152,9 @@ html.tk-embedded.tk-email #tokiya-page [id]{scroll-margin-top:24px}
     var g = pillGeom && pillGeom[links.indexOf(link)];
     pill.style.width = (g ? g.w : link.offsetWidth) + 'px';
     pill.style.transform = 'translate3d(' + (g ? g.x : link.offsetLeft) + 'px,0,0)';
-    /* 아트머그 문서에 붙인 하단바의 pill도 같은 섹션으로 움직인다 */
-    if(!emailMode) post({type:'tokiya:nav', id:(link.getAttribute('href') || '').slice(1)});
+    /* 부모 문서에 붙인 하단바의 pill도 같은 섹션으로 움직인다
+       (아트머그, 그리고 홈페이지 부모 스크립트가 붙은 경우) */
+    if(!emailMode || parentCoop) post({type:'tokiya:nav', id:(link.getAttribute('href') || '').slice(1)});
   }
   function refreshCache(){
     cachedH = docHeight();
@@ -2297,6 +2301,7 @@ html.tk-embedded.tk-email #tokiya-page [id]{scroll-margin-top:24px}
       }
     }else if(d.type === 'tokiya:viewport'){
       parentCoop = true;
+      if(emailMode && d.parentBar) document.documentElement.classList.add('tk-parent-bar');
       view.top = +d.top || 0;
       view.height = +d.height || view.height;
       view.layoutHeight = +d.layoutHeight || 0;
@@ -2319,7 +2324,8 @@ html.tk-embedded.tk-email #tokiya-page [id]{scroll-margin-top:24px}
              iframe 높이가 본문 전체 높이로 고정돼 있어, iframe 내부
              스크롤로는 화면이 움직이지 않는다. 기본 앵커 이동을 막지
              않으면 브라우저가 부모 페이지까지 함께 스크롤해 해당
-             섹션을 화면에 보여준다. */
+             섹션을 화면에 보여준다. 추정 스크롤 위치도 목적지로 맞춘다. */
+          if(window.__tkEstSet) window.__tkEstSet(Math.max(0, offsetTop(el) - 24));
         }else{
           e.preventDefault();
           post({type:'tokiya:scrollTo', top: Math.max(0, offsetTop(el) - 24)});
@@ -2359,81 +2365,180 @@ html.tk-embedded.tk-email #tokiya-page [id]{scroll-margin-top:24px}
     movePill(links[0]);
     requestAnimationFrame(function(){ pill.style.transition = ''; });
   }
-  if(emailMode && 'IntersectionObserver' in window && root){
-    /* 홈페이지 임베드는 iframe 높이가 본문 전체 높이로 고정되고
-       스크롤은 부모 페이지에서 일어난다. 그래서 window.innerHeight와
-       내부 scrollY로는 실제 보이는 구간을 알 수 없고, 하단바가
-       iframe 맨 아래에 머물렀다. 본문 전체에 일정 간격의 감지
-       구간을 깔면 IntersectionObserver가 부모 화면에 실제로
-       보이는 구간(intersectionRect)을 알려주므로, 그 구간의
-       아래쪽에 하단바를 붙인다. 부모가 tokiya:viewport를 보내오는
-       환경에서는 그 값을 우선하고 이 감지는 멈춘다. */
+  if(emailMode && root){
+    /* 홈페이지(크리에이터링크) 임베드: iframe 높이가 본문 전체 높이로
+       고정되고 스크롤은 부모 페이지에서 일어난다. 부모 스크립트
+       (creatorlink-parent.js)가 붙어 있으면 tokiya:viewport가 오므로
+       이 폴백은 멈춘다. 부모 스크립트가 없을 때 보이는 구간을 아는
+       방법은 두 가지뿐이다.
+       1) IntersectionObserver: 구간 좌표를 그대로 쓰면 안 된다.
+          intersectionRect는 부모 화면 기준 좌표로 올 수 있어 문서
+          좌표와 어긋난다(이전 방식이 실페이지에서 실패한 원인).
+          그래서 구간 자체의 문서 위치에 (intersectionRect -
+          boundingClientRect) 차이만 더해 좌표계와 무관하게 환산한다.
+       2) IO가 부모 화면으로 잘리지 않고 전체가 보인다고 보고하거나
+          아예 보고가 없으면, 휠/터치/키 입력량을 누적해 부모 스크롤
+          위치를 추정하고 화면 높이는 기기 화면 높이에서 추정한다.
+          앵커 클릭 때는 목적지 위치로 추정을 다시 맞춘다. */
     view.top = 0;
     view.height = 0; /* 첫 감지 전에는 하단바를 숨긴다 */
     view.layoutHeight = 0;
     view.frameHeight = docHeight();
-    var SEG = 160;
-    var segBox = document.createElement('div');
-    segBox.setAttribute('aria-hidden', 'true');
-    segBox.style.cssText = 'position:absolute;top:0;left:0;width:1px;opacity:0;pointer-events:none;z-index:-1';
-    root.appendChild(segBox);
-    var segState = [];
-    var segObserver = null;
-    var segDocH = 0;
-    function applyVisible(){
-      if(parentCoop) return;
-      var top = Infinity, bottom = -Infinity;
-      segState.forEach(function(s){
-        if(s){ if(s.top < top) top = s.top; if(s.bottom > bottom) bottom = s.bottom; }
-      });
-      if(bottom <= top){
-        if(bar && lastBarVis !== 'hidden'){ lastBarVis = 'hidden'; bar.style.visibility = 'hidden'; }
-        return;
-      }
-      view.top = top;
-      view.height = bottom - top;
+    var ioAlive = false, estMode = false, estTop = 0, estTick = false;
+    function estHeight(){
+      var sh = (window.screen && (window.screen.availHeight || window.screen.height)) || 0;
+      var ih = window.innerHeight || 0;
+      /* iframe 높이가 본문 전체 높이라 innerHeight는 화면 높이가 아니다.
+         기기 화면 높이에서 브라우저/부모 헤더 몫을 빼서 추정한다.
+         크게 잡으면 바가 화면 아래로 나가 안 보이므로 작게 잡는다. */
+      var h = sh ? Math.round(sh * 0.82) : ih;
+      if(ih && ih < h) h = ih;
+      return Math.max(320, Math.min(h || 800, 1400));
+    }
+    function clampEst(){
+      var max = Math.max(0, docHeight() - estHeight());
+      estTop = Math.max(0, Math.min(estTop, max));
+    }
+    function applyEst(){
+      if(parentCoop || ioAlive) return;
+      clampEst();
+      view.top = estTop;
+      view.height = estHeight();
       view.layoutHeight = view.height;
       view.frameHeight = docHeight();
       placeBarSnap();
       scheduleRest();
     }
-    function buildSegments(){
-      var h = docHeight();
-      if(!h || Math.abs(h - segDocH) <= SEG) return;
-      segDocH = h;
-      if(segObserver) segObserver.disconnect();
-      segBox.style.height = h + 'px';
-      segBox.innerHTML = '';
-      segState = [];
-      var thresholds = [];
-      for(var i = 0; i <= SEG; i++) thresholds.push(i / SEG);
-      segObserver = new IntersectionObserver(function(entries){
-        var sy = window.scrollY || window.pageYOffset || 0;
-        entries.forEach(function(en){
-          var idx = +en.target.getAttribute('data-seg');
-          var r = en.intersectionRect;
-          segState[idx] = (en.isIntersecting && r && r.height > 0)
-            ? {top: r.top + sy, bottom: r.bottom + sy}
-            : null;
+    function scheduleEst(){
+      if(estTick) return;
+      estTick = true;
+      requestAnimationFrame(function(){ estTick = false; applyEst(); });
+    }
+    window.__tkEstSet = function(y){
+      if(parentCoop || ioAlive) return;
+      estMode = true;
+      estTop = y;
+      /* 앵커 이동 애니메이션이 끝난 뒤 위치에 바를 놓는다 */
+      setTimeout(scheduleEst, 350);
+      setTimeout(scheduleEst, 800);
+    };
+    window.addEventListener('wheel', function(e){
+      if(parentCoop || ioAlive) return;
+      var d = e.deltaY || 0;
+      if(e.deltaMode === 1) d *= 16;
+      else if(e.deltaMode === 2) d *= estHeight();
+      if(!d) return;
+      estMode = true;
+      estTop += d;
+      scheduleEst();
+    }, {passive:true});
+    var touchY = null;
+    window.addEventListener('touchstart', function(e){
+      touchY = e.touches && e.touches[0] ? e.touches[0].clientY : null;
+    }, {passive:true});
+    window.addEventListener('touchmove', function(e){
+      if(parentCoop || ioAlive || touchY === null || !e.touches || !e.touches[0]) return;
+      var y = e.touches[0].clientY;
+      estMode = true;
+      estTop += touchY - y;
+      touchY = y;
+      scheduleEst();
+    }, {passive:true});
+    window.addEventListener('keydown', function(e){
+      if(parentCoop || ioAlive) return;
+      var t = e.target;
+      if(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+      var h = estHeight();
+      if(e.key === 'PageDown' || e.key === ' ') estTop += h * 0.9;
+      else if(e.key === 'PageUp') estTop -= h * 0.9;
+      else if(e.key === 'ArrowDown') estTop += 40;
+      else if(e.key === 'ArrowUp') estTop -= 40;
+      else if(e.key === 'Home') estTop = 0;
+      else if(e.key === 'End') estTop = docHeight();
+      else return;
+      estMode = true;
+      scheduleEst();
+    });
+    /* IO 보고가 끝내 없으면 추정 모드로 바부터 보여준다 */
+    setTimeout(function(){
+      if(!parentCoop && !ioAlive){ estMode = true; applyEst(); }
+    }, 2500);
+
+    if('IntersectionObserver' in window){
+      var SEG = 160;
+      var segBox = document.createElement('div');
+      segBox.setAttribute('aria-hidden', 'true');
+      segBox.style.cssText = 'position:absolute;top:0;left:50%;width:2px;opacity:0;pointer-events:none;z-index:-1';
+      root.appendChild(segBox);
+      var segState = [];
+      var segObserver = null;
+      var segDocH = 0;
+      function applyVisible(){
+        if(parentCoop) return;
+        var top = Infinity, bottom = -Infinity;
+        segState.forEach(function(s){
+          if(s){ if(s.top < top) top = s.top; if(s.bottom > bottom) bottom = s.bottom; }
         });
-        applyVisible();
-      }, {threshold: thresholds});
-      var count = Math.ceil(h / SEG);
-      for(var j = 0; j < count; j++){
-        var seg = document.createElement('div');
-        seg.setAttribute('data-seg', j);
-        seg.style.cssText = 'position:absolute;left:0;width:1px;top:' + (j * SEG) + 'px;height:' + SEG + 'px';
-        segBox.appendChild(seg);
-        segState.push(null);
-        segObserver.observe(seg);
+        if(bottom <= top) return;
+        /* 보이는 높이가 기기 화면보다 훨씬 크면 부모 화면으로 잘리지
+           않은 보고다. 그 값으로 바를 놓으면 본문 맨 아래에 붙으므로
+           IO를 버리고 추정 모드로 간다. */
+        if(bottom - top > Math.max(1600, estHeight() * 1.8)){
+          ioAlive = false;
+          if(!estMode){ estMode = true; applyEst(); }
+          return;
+        }
+        ioAlive = true;
+        estMode = false;
+        estTop = top;
+        view.top = top;
+        view.height = bottom - top;
+        view.layoutHeight = view.height;
+        view.frameHeight = docHeight();
+        placeBarSnap();
+        scheduleRest();
       }
+      function buildSegments(){
+        var h = docHeight();
+        if(!h || Math.abs(h - segDocH) <= SEG) return;
+        segDocH = h;
+        if(segObserver) segObserver.disconnect();
+        segBox.style.height = h + 'px';
+        segBox.innerHTML = '';
+        segState = [];
+        var thresholds = [];
+        for(var i = 0; i <= SEG; i++) thresholds.push(i / SEG);
+        segObserver = new IntersectionObserver(function(entries){
+          entries.forEach(function(en){
+            var idx = +en.target.getAttribute('data-seg');
+            var r = en.intersectionRect;
+            var b = en.boundingClientRect;
+            /* 문서 좌표 = 구간 문서 위치 + 구간 안에서 잘린 만큼.
+               intersectionRect/boundingClientRect가 어느 좌표계로
+               오든 차이만 쓰므로 환산이 깨지지 않는다. */
+            segState[idx] = (en.isIntersecting && r && b && r.height > 0)
+              ? {top: idx * SEG + (r.top - b.top), bottom: idx * SEG + (r.bottom - b.top)}
+              : null;
+          });
+          applyVisible();
+        }, {threshold: thresholds});
+        var count = Math.ceil(h / SEG);
+        for(var j = 0; j < count; j++){
+          var seg = document.createElement('div');
+          seg.setAttribute('data-seg', j);
+          seg.style.cssText = 'position:absolute;left:0;width:2px;top:' + (j * SEG) + 'px;height:' + SEG + 'px';
+          segBox.appendChild(seg);
+          segState.push(null);
+          segObserver.observe(seg);
+        }
+      }
+      buildSegments();
+      if('ResizeObserver' in window){
+        new ResizeObserver(function(){ buildSegments(); }).observe(root);
+      }
+      window.addEventListener('load', buildSegments);
+      [500, 1500, 3000].forEach(function(ms){ setTimeout(buildSegments, ms); });
     }
-    buildSegments();
-    if('ResizeObserver' in window){
-      new ResizeObserver(function(){ buildSegments(); }).observe(root);
-    }
-    window.addEventListener('load', buildSegments);
-    [500, 1500, 3000].forEach(function(ms){ setTimeout(buildSegments, ms); });
   }else if(emailMode){
     var syncInternal = function(){
       if(parentCoop) return;
