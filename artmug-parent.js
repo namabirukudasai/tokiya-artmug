@@ -20,8 +20,11 @@
     var f = frame();
     if(!f) return;
     var allow = f.getAttribute('allow') || '';
-    if(/(^|;)\s*autoplay\b/.test(allow)) return;
-    f.setAttribute('allow', (allow ? allow + '; ' : '') + 'autoplay; encrypted-media; picture-in-picture; fullscreen');
+    if(/(^|;)\s*autoplay\b/.test(allow) && /(^|;)\s*fullscreen\b/.test(allow) && f.hasAttribute('allowfullscreen')) return;
+    var want=['autoplay','encrypted-media','picture-in-picture','fullscreen'];
+    var have=allow.split(';').map(function(s){return s.trim();}).filter(Boolean);
+    want.forEach(function(w){ if(have.indexOf(w)<0) have.push(w); });
+    f.setAttribute('allow', have.join('; '));
     f.setAttribute('allowfullscreen', '');
     if(f.src){
       var src = f.src;

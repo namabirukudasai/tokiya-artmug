@@ -1781,10 +1781,35 @@ function buildStacks(){
       if(document.fullscreenElement||document.webkitFullscreenElement){
         if(document.exitFullscreen) document.exitFullscreen();
         else if(document.webkitExitFullscreen) document.webkitExitFullscreen();
-      }else if(btn.requestFullscreen){
-        var pr=btn.requestFullscreen({navigationUI:'hide'});
-        if(pr&&pr.catch) pr.catch(function(){ try{ btn.requestFullscreen(); }catch(err){} });
-      }else if(btn.webkitRequestFullscreen){ btn.webkitRequestFullscreen(); }
+        flashUi();
+        return;
+      }
+      /* 아이폰 사파리는 일반 요소 전체화면을 지원하지 않아 버튼이 먹통이 된다.
+         요소 -> 유튜브 iframe 순으로 시도하고, 둘 다 안 되면 유튜브 영상을
+         새 탭으로 열어 거기서 전체화면으로 볼 수 있게 한다. */
+      function openYoutube(){
+        window.open('https://www.youtube.com/watch?v='+id,'_blank','noopener');
+      }
+      function tryFrame(){
+        if(frame.requestFullscreen){
+          var fp=frame.requestFullscreen();
+          if(fp&&fp.catch) fp.catch(openYoutube);
+        }else if(frame.webkitRequestFullscreen){
+          try{ frame.webkitRequestFullscreen(); }catch(err){ openYoutube(); }
+        }else openYoutube();
+      }
+      if(btn.requestFullscreen){
+        var pr;
+        try{ pr=btn.requestFullscreen({navigationUI:'hide'}); }catch(err){ pr=null; }
+        if(pr&&pr.catch) pr.catch(function(){
+          try{
+            var pr2=btn.requestFullscreen();
+            if(pr2&&pr2.catch) pr2.catch(tryFrame);
+          }catch(err){ tryFrame(); }
+        });
+      }else if(btn.webkitRequestFullscreen){
+        try{ btn.webkitRequestFullscreen(); }catch(err){ tryFrame(); }
+      }else tryFrame();
       flashUi();
     });
     document.addEventListener('fullscreenchange',function(){ if(document.contains(btn)){ setFsIcon(); flashUi(); } });
