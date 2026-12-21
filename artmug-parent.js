@@ -3,12 +3,11 @@
    원래 아트머그 모습 그대로 둔다. 이 파일은 상세페이지 본문(iframe) 연동만 한다:
    높이 자동 조절, 부모 화면 위치 전달, 앵커 스크롤, 모달 스크롤 잠금,
    본문 표시 보장, 휴대폰 PC 경로 -> 모바일 페이지 이동.
-   하단바는 PC에서 본문(iframe) 안에 있고, 모바일(좁은 뷰포트)에서는
-   부모 페이지에 fixed로 붙여 스크롤과 합성 스레드에서 같이 움직인다. */
+   하단바는 손수 코드 올리던 시절처럼 아트머그 문서에 position:fixed로
+   직접 붙인다. PC·모바일 구분 없이 같은 바 하나만 쓴다. */
 
 /* TOKIYA iframe 연동: 높이 자동 조절, 부모 화면 위치 전달, 앵커 스크롤, 모달 스크롤 잠금.
-   PC 하단바는 본문(iframe) 안에 두고 부모가 스크롤 위치를 postMessage로 보내면
-   자식이 배치한다. 모바일 하단바는 아래 부모 고정 바가 담당한다. */
+   하단바는 아래에서 아트머그 문서에 fixed로 직접 붙인다(옛 직접 코드 방식). */
 (function(){
   'use strict';
   var ORIGIN = 'https://namabirukudasai.github.io';
@@ -31,7 +30,7 @@
     }
   }
   grantAutoplay();
-  var lastTop = null, lastHeight = null, lastLayout = null, lastFrame = null, lastMobile = null;
+  var lastTop = null, lastHeight = null, lastLayout = null, lastFrame = null;
   /* 모바일 스크롤 핫패스에서 getBoundingClientRect()를 읽으면 부모 페이지
      레이아웃을 강제로 동기화해 프레임이 떨어진다. iframe 문서상 위치/높이는
      캐시해두고(로드·리사이즈·높이 변경·주기 점검 때만 갱신), 스크롤 때는
@@ -56,109 +55,65 @@
        보내 자식이 모달·하단바를 iframe 경계 안에서 배치하게 한다. */
     var layoutHeight = window.innerHeight || document.documentElement.clientHeight || height;
     var frameHeight = frameHeightCache;
-    var mobileBar = isMobileBar() && !!parentBar && document.contains(parentBar) && !!lastBarDisplay && lastBarDisplay !== 'none';
-    if(top === lastTop && height === lastHeight && layoutHeight === lastLayout && frameHeight === lastFrame && mobileBar === lastMobile) return;
-    lastTop = top; lastHeight = height; lastLayout = layoutHeight; lastFrame = frameHeight; lastMobile = mobileBar;
-    f.contentWindow.postMessage({type:'tokiya:viewport', top:top, height:height, layoutHeight:layoutHeight, frameHeight:frameHeight, mobileBar:mobileBar}, ORIGIN);
+    if(top === lastTop && height === lastHeight && layoutHeight === lastLayout && frameHeight === lastFrame) return;
+    lastTop = top; lastHeight = height; lastLayout = layoutHeight; lastFrame = frameHeight;
+    f.contentWindow.postMessage({type:'tokiya:viewport', top:top, height:height, layoutHeight:layoutHeight, frameHeight:frameHeight}, ORIGIN);
   }
 
 
-  /* 모바일 부모 고정 하단바: 본문 안 바를 postMessage로 옮기는 방식은
-     스크롤보다 한 프레임 늦어 모바일에서 끊긴다. 좁은 뷰포트(<900px,
-     아트머그 모바일 페이지 포함)에서는 바를 부모 페이지에 position:fixed로
-     붙여 합성 스레드에서 스크롤과 같이 움직이게 하고, 자식 바는 숨긴다
-     (viewport 메시지의 mobileBar 플래그). PC에서는 부모 바를 숨기고
-     본문 바를 그대로 쓴다. 메일 버전 홈페이지 임베드는 이 스크립트를
-     쓰지 않으므로 부모 바가 뜨지 않는다. */
-  function isMobileBar(){
-    /* 부모 바는 휴대폰에서만 띄운다. 너비<900, /m/ 경로, 터치+작은 화면
-       같은 느슨한 조건은 좁은 PC 창, 터치 노트북, PC에서 연 모바일
-       주소에서도 부모 바를 띄워 PC 본문 바와 이중으로 보였다
-       (2026-12-21 대표님 지적). PC에서는 절대 나오지 않게 휴대폰
-       신호만으로 판정한다. 아트머그 모바일 페이지의 레이아웃 뷰포트가
-       넓게(예: 980px) 잡혀도 휴대폰 UA/화면 크기로 잡힌다. */
-    var ua = navigator.userAgent || '';
-    if(/Android.*Mobile|iPhone|iPod|Windows Phone/i.test(ua)) return true;
-    /* 데스크톱 UA 모드로 연 휴대폰: 터치 + 화면 짧은 쪽 600px 미만.
-       태블릿(짧은 쪽 600px 이상)과 PC는 본문 바만 쓴다. */
-    return (navigator.maxTouchPoints || 0) > 0 &&
-      Math.min(screen.width || 9999, screen.height || 9999) < 600;
-  }
+  /* 하단바: 아트머그에 손수 코드 올리던 시절(TOKIYA_아트머그_본문코드.html)의
+     .bottom-bar 코드를 그대로 가져왔다. position:fixed로 아트머그 문서에
+     직접 붙으므로 스크롤을 따라다니는 계산이 없고, PC·모바일 모두 같은
+     바 하나만 보인다. 본문(iframe) 안 바는 임베드 모드에서 숨긴다.
+     메일 버전 홈페이지 임베드는 이 스크립트를 쓰지 않아 본문 바를 쓴다.
+     아트머그 모바일에서는 스크립트로 만든 <style>이 적용되지 않아
+     같은 값을 인라인 스타일로 붙인다. */
   var parentBar = null, parentPill = null, parentLinks = [], parentActive = 'schedule';
-  var modalOpen = false, lastBarShift = null, lastBarVis = null, lastBarDisplay = null;
-  /* 부모 바 스타일은 전부 인라인으로 붙인다. 아트머그 모바일 페이지에서는
-     스크립트로 만든 <style> 요소가 적용되지 않아(고정 위치/배경/열 구성이
-     통째로 빠짐) 바가 본문 끝에 배경 없는 세로 텍스트 목록으로 보였다.
-     인라인 스타일은 그 환경에서도 적용되므로 스타일 요소에 의존하지 않는다. */
   function setImp(el, prop, val){ el.style.setProperty(prop, val, 'important'); }
-  /* 바 크기는 visualViewport 배율로 추정 계산하지 않는다. 아트머그 모바일
-     페이지의 레이아웃 뷰포트가 화면보다 넓게 잡히면(예: 980px) 배율 보정
-     계산이 어긋나 바가 거대해지고 항목이 한쪽에 몰렸다(2026-12-21 실기기).
-     대신 레이아웃 뷰포트 너비에 비례하는 vw 단위로 크기를 정한다:
-     레이아웃이 430px이면 높이 50px, 980px이면 그만큼 비례해 커져
-     화면상 크기가 같아진다. 배치는 flex 항목 분배(flex shorthand가
-     실기기에서 먹지 않아 글자가 다닥다닥 붙었다)에 의존하지 않고
-     본문 바와 같은 grid 열 구성으로 고정한다. */
   function applyParentBarStyles(){
     if(!parentBar) return;
     var b = parentBar;
-    /* 휴대폰(화면 짧은 쪽 600px 미만)만 vw 비례 크기를 쓰고, 태블릿·좁은
-       PC 창처럼 레이아웃 너비가 실제 화면 너비인 환경은 고정 px 크기를
-       쓴다. vw를 그대로 쓰면 그 환경에서 바가 과하게 커진다. */
-    var vwMode = Math.min(screen.width || 9999, screen.height || 9999) < 600;
-    function S(px, vw){ return vwMode ? 'max(' + px + 'px,' + vw + 'vw)' : px + 'px'; }
-    var barH = S(50,'11.6'), linkH = S(40,'9.3'), topW = S(38,'8.8');
-    var pad = S(5,'1.16'), font = vwMode ? 'max(10px,2.55vw)' : '12px';
     setImp(b,'position','fixed');
-    setImp(b,'left',S(12,'2.8')); setImp(b,'right',S(12,'2.8'));
-    setImp(b,'width','auto'); setImp(b,'max-width',vwMode ? 'none' : '680px');
-    setImp(b,'margin-top','0'); setImp(b,'margin-bottom','0');
-    setImp(b,'margin-left',vwMode ? '0' : 'auto'); setImp(b,'margin-right',vwMode ? '0' : 'auto');
-    setImp(b,'bottom','calc(' + S(18,'4.2') + ' + max(env(safe-area-inset-bottom,0px),0px))');
-    setImp(b,'background-color','#111'); setImp(b,'color','#fff');
+    setImp(b,'left','18px'); setImp(b,'right','18px');
+    setImp(b,'bottom','calc(18px + max(env(safe-area-inset-bottom,0px),0px))');
+    setImp(b,'background','#111'); setImp(b,'color','#fff');
     b.style.setProperty('-webkit-text-fill-color','#fff','important');
-    setImp(b,'opacity','1');
-    setImp(b,'border-radius','999px');
-    setImp(b,'padding-top',pad); setImp(b,'padding-right',pad);
-    setImp(b,'padding-bottom',pad); setImp(b,'padding-left',pad);
-    /* display는 updateParentBar가 grid/none으로 정한다. 여기서 grid로
-       고정하면 스타일 재적용 때 PC에서도 바가 잠깐 뜬다. */
-    setImp(b,'grid-template-columns','repeat(5,minmax(0,1fr)) ' + topW);
-    setImp(b,'grid-template-rows',linkH);
-    setImp(b,'height',barH); setImp(b,'align-items','center');
+    setImp(b,'border-radius','999px'); setImp(b,'padding','6px');
+    setImp(b,'display','grid');
+    setImp(b,'grid-template-columns','repeat(5,minmax(0,1fr)) clamp(38px,11vw,44px)');
+    setImp(b,'grid-template-rows','40px'); setImp(b,'align-items','center');
     setImp(b,'overflow','hidden'); setImp(b,'white-space','nowrap');
     setImp(b,'text-align','center');
-    setImp(b,'font-size',font);
+    setImp(b,'font-size','clamp(9px,2.6vw,12px)');
     setImp(b,'font-weight','700'); setImp(b,'letter-spacing','-.04em');
     setImp(b,'font-family','Pretendard,-apple-system,BlinkMacSystemFont,"Malgun Gothic",sans-serif');
+    setImp(b,'max-width','680px');
+    setImp(b,'margin-top','0'); setImp(b,'margin-bottom','0');
+    setImp(b,'margin-left','auto'); setImp(b,'margin-right','auto');
     setImp(b,'box-shadow','0 6px 14px rgba(23,19,33,.28)');
     setImp(b,'z-index','2147483647'); setImp(b,'box-sizing','border-box');
     parentLinks.forEach(function(a){
       setImp(a,'color','#fff'); setImp(a,'text-decoration','none');
       a.style.setProperty('-webkit-text-fill-color','#fff','important');
-      setImp(a,'opacity','1'); setImp(a,'font-size',font);
-      setImp(a,'font-weight','700'); setImp(a,'letter-spacing','-.04em');
-      setImp(a,'padding-top','0'); setImp(a,'padding-right','0');
-      setImp(a,'padding-bottom','0'); setImp(a,'padding-left','0');
-      setImp(a,'margin-top','0'); setImp(a,'margin-right','0');
-      setImp(a,'margin-bottom','0'); setImp(a,'margin-left','0');
+      setImp(a,'padding-top','0'); setImp(a,'padding-right','2px');
+      setImp(a,'padding-bottom','0'); setImp(a,'padding-left','2px');
+      setImp(a,'margin','0');
       setImp(a,'border-radius','999px');
       setImp(a,'display','flex'); setImp(a,'align-items','center');
       setImp(a,'justify-content','center');
-      setImp(a,'height',linkH); setImp(a,'min-height',linkH);
-      setImp(a,'min-width','0'); setImp(a,'width','100%');
-      setImp(a,'overflow','hidden'); setImp(a,'line-height','1');
-      setImp(a,'position','relative'); setImp(a,'z-index','1');
-      setImp(a,'white-space','nowrap'); setImp(a,'box-sizing','border-box');
+      setImp(a,'height','40px'); setImp(a,'min-height','40px');
+      setImp(a,'min-width','0'); setImp(a,'overflow','hidden');
+      setImp(a,'line-height','1'); setImp(a,'position','relative');
+      setImp(a,'z-index','1'); setImp(a,'white-space','nowrap');
+      setImp(a,'box-sizing','border-box');
       a.style.setProperty('-webkit-tap-highlight-color','transparent');
       if(a.hasAttribute('data-tk-top')){
-        setImp(a,'background-color','rgba(255,255,255,.08)');
-        setImp(a,'align-self','center'); setImp(a,'justify-self','center');
-        setImp(a,'width',topW);
-        setImp(a,'min-height',topW); setImp(a,'height',topW);
+        setImp(a,'background','rgba(255,255,255,.08)');
+        setImp(a,'align-self','center');
+        setImp(a,'min-height','38px'); setImp(a,'height','38px');
         var arrow = a.querySelector('span');
         if(arrow){
-          setImp(arrow,'color','#ff8fab'); setImp(arrow,'font-size',S(16,'3.7'));
+          setImp(arrow,'color','#ff8fab'); setImp(arrow,'font-size','16px');
           arrow.style.setProperty('-webkit-text-fill-color','#ff8fab','important');
           setImp(arrow,'line-height','1'); setImp(arrow,'font-weight','800');
         }
@@ -166,20 +121,18 @@
     });
     if(parentPill){
       var pill = parentPill;
-      setImp(pill,'position','absolute'); setImp(pill,'top',pad); setImp(pill,'left','0');
-      setImp(pill,'height',linkH); setImp(pill,'border-radius','999px');
-      setImp(pill,'background-image','linear-gradient(90deg,#ff7a59,#ff2e93)');
+      setImp(pill,'position','absolute'); setImp(pill,'top','6px');
+      setImp(pill,'left','0'); setImp(pill,'height','40px');
+      setImp(pill,'border-radius','999px');
+      setImp(pill,'background','linear-gradient(90deg,#ff7a59,#ff2e93)');
       setImp(pill,'z-index','0'); setImp(pill,'pointer-events','none');
       var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      pill.style.transition = reduce ? 'none' : 'transform .5s cubic-bezier(.65,0,.25,1.15)';
+      pill.style.transition = reduce ? 'none' : 'transform .5s cubic-bezier(.65,0,.25,1.15),width .5s cubic-bezier(.65,0,.25,1.15)';
     }
-    /* 표시/숨김/도킹은 updateParentBar가 다시 적용하게 캐시를 비운다 */
-    lastBarShift = null; lastBarVis = null; lastBarDisplay = null;
   }
   function ensureParentBar(){
     if(parentBar && !document.contains(parentBar)){
       parentBar = null; parentPill = null; parentLinks = [];
-      lastBarShift = null; lastBarVis = null; lastBarDisplay = null;
     }
     if(parentBar || !document.body) return;
     var existing = document.getElementById('tk-parent-bar');
@@ -224,7 +177,7 @@
     bindParentLinks();
     parentPill.style.transition = 'none';
     setParentActive(parentActive);
-    requestAnimationFrame(function(){ if(parentPill) applyParentBarStyles(); });
+    requestAnimationFrame(function(){ applyParentBarStyles(); setParentActive(parentActive); });
   }
   function bindParentLinks(){
     parentLinks.forEach(function(a){
@@ -247,44 +200,7 @@
     parentLinks.forEach(function(a){ if(a.getAttribute('data-tk-target') === id) link = a; });
     if(!link) return;
     parentPill.style.width = link.offsetWidth + 'px';
-    parentPill.style.transform = 'translate3d(' + link.offsetLeft + 'px,0,0)';
-  }
-  /* 고정 바의 표시/도킹만 스크롤 때 계산한다. 평소 스크롤에서는 값이
-     바뀌지 않아 스타일을 건드리지 않으므로 합성 스레드 고정 그대로다.
-     본문 끝에 닿으면 도킹 이동량만큼 위로 올려 문의 및 답변 영역과
-     겹치지 않게 하고, 본문에 닿기 전에는 숨긴다. */
-  function updateParentBar(){
-    if(!isMobileBar()){
-      /* PC: 부모 바를 만들지도 않고, 이미 있으면 확실히 숨긴다.
-         본문 바만 보이게 mobileBar 플래그도 false로 간다. */
-      if(parentBar && lastBarDisplay !== 'none'){
-        lastBarDisplay = 'none'; lastBarVis = 'hidden';
-        parentBar.style.setProperty('display', 'none', 'important');
-        parentBar.style.setProperty('visibility', 'hidden', 'important');
-      }
-      return;
-    }
-    ensureParentBar();
-    if(!parentBar) return;
-    if(parentBar.style.position !== 'fixed') applyParentBarStyles();
-    if(lastBarDisplay !== 'grid'){
-      lastBarDisplay = 'grid';
-      parentBar.style.setProperty('display', 'grid', 'important');
-      setParentActive(parentActive);
-    }
-    if(frameDocTop === null) refreshFrameCache();
-    var vv = window.visualViewport;
-    var vh = (vv && vv.height) || window.innerHeight || document.documentElement.clientHeight;
-    var scrollY = window.scrollY || window.pageYOffset || 0;
-    var viewTop = scrollY - frameDocTop + (vv ? vv.offsetTop : 0);
-    var vis = (modalOpen || viewTop + vh < 88) ? 'hidden' : 'visible';
-    var frameBottomDoc = frameDocTop + frameHeightCache;
-    var shift = Math.min(0, Math.round(frameBottomDoc - scrollY - vh));
-    if(vis !== lastBarVis){ lastBarVis = vis; parentBar.style.setProperty('visibility', vis, 'important'); }
-    if(shift !== lastBarShift){
-      lastBarShift = shift;
-      parentBar.style.transform = shift ? 'translate3d(0,' + shift + 'px,0)' : '';
-    }
+    parentPill.style.transform = 'translateX(' + link.offsetLeft + 'px)';
   }
 
   /* 아트머그 문의창 열기: 문의 작성 페이지로 이동한다.
@@ -321,7 +237,7 @@
   function schedule(){
     if(ticking) return;
     ticking = true;
-    requestAnimationFrame(function(){ ticking = false; grantAutoplay(); refreshFrameCache(); updateParentBar(); sendViewport(); setParentActive(parentActive); });
+    requestAnimationFrame(function(){ ticking = false; grantAutoplay(); refreshFrameCache(); ensureParentBar(); sendViewport(); setParentActive(parentActive); });
   }
   window.addEventListener('message', function(e){
     if(e.origin !== ORIGIN) return;
@@ -337,8 +253,8 @@
     }else if(d.type === 'tokiya:nav'){
       if(d.id) setParentActive(d.id);
     }else if(d.type === 'tokiya:modal'){
-      modalOpen = !!d.open;
-      updateParentBar();
+      ensureParentBar();
+      if(parentBar) parentBar.style.setProperty('visibility', d.open ? 'hidden' : 'visible', 'important');
       if(d.open) alignFrameBottom(f);
       document.documentElement.style.overflow = d.open ? 'hidden' : '';
       if(!d.open && savedScrollY !== null){
@@ -353,15 +269,13 @@
     }else if(d.type === 'tokiya:ready'){
       var fb = document.getElementById('tokiya-fallback');
       if(fb) fb.style.display = 'none';
-      /* 새로 불러온 본문이 mobileBar 확인을 놓쳐 본문 바까지 같이
-         띄우지 않게, 중복 전송 방지 캐시를 비워 다시 보낸다. */
-      lastTop = null; lastHeight = null; lastLayout = null; lastFrame = null; lastMobile = null;
+      lastTop = null; lastHeight = null; lastLayout = null; lastFrame = null;
       schedule();
     }
   });
   /* 스크롤은 rAF를 거치지 않고 즉시 보낸다. 부모 rAF + 자식 rAF로 두 프레임
      늦던 하단바 배치를 한 프레임으로 줄인다 (자식이 프레임당 1회로 합친다). */
-  function onParentScroll(){ updateParentBar(); sendViewport(); }
+  function onParentScroll(){ sendViewport(); }
   window.addEventListener('scroll', onParentScroll, {passive:true});
   if(window.visualViewport){
     window.visualViewport.addEventListener('resize', schedule);
@@ -372,10 +286,10 @@
   setInterval(function(){
     var before = frameDocTop;
     refreshFrameCache();
-    updateParentBar();
+    ensureParentBar();
     if(before !== frameDocTop) sendViewport();
   }, 2000);
-  window.addEventListener('resize', schedule);
+  window.addEventListener('resize', function(){ applyParentBarStyles(); schedule(); });
   window.addEventListener('load', schedule);
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', schedule);
   [300,1000,2500].forEach(function(ms){ setTimeout(schedule, ms); });

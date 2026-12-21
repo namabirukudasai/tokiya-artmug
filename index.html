@@ -2006,17 +2006,10 @@ html.tk-embedded.tk-email,html.tk-embedded.tk-email body{overflow:auto}
 html.tk-embedded #tokiya-page [data-tokiya~="bottom-bar"]{position:absolute;top:0;bottom:auto;animation:none !important;will-change:transform;transition:none !important;transform:translate3d(0,0,0);-webkit-backface-visibility:hidden;backface-visibility:hidden}
 html.tk-embedded #tokiya-page [data-tokiya~="pf-modal"]{position:absolute;inset:auto;left:0;right:0}
 html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-box"]{max-height:calc(var(--tk-vh,800px) * .88 - 40px);margin:auto}
-/* 모바일 아트머그 임베드에서는 부모 고정 바가 대신 표시되므로 본문 바를
-   숨긴다. 아트머그 모바일 페이지의 레이아웃 뷰포트가 넓게 잡히면 iframe
-   너비가 900px 이상이 돼 너비 조건만으로는 본문 바가 부모 바와 같이
-   보였다(2026-12-21 실기기). 부모가 mobileBar를 확인해준 경우
-   (tk-parent-bar)에는 너비와 무관하게 본문 바를 숨기고, 확인이 없는
-   옛 환경에서는 tk-child-bar가 붙어 본문 바가 다시 보인다. 메일 제외. */
-@media(max-width:899px){
-html.tk-embedded:not(.tk-email) #tokiya-page [data-tokiya~="bottom-bar"]{visibility:hidden}
-html.tk-embedded.tk-child-bar:not(.tk-parent-bar) #tokiya-page [data-tokiya~="bottom-bar"]{visibility:visible !important}
-}
-html.tk-embedded.tk-parent-bar:not(.tk-email) #tokiya-page [data-tokiya~="bottom-bar"]{visibility:hidden !important}
+/* 아트머그 임베드에서는 하단바를 아트머그 문서에 fixed로 직접 붙인
+   바 하나만 쓴다(손수 코드 올리던 시절 방식). 본문 안 바는 숨긴다.
+   메일 버전은 부모 바가 없으므로 본문 바를 그대로 쓴다. */
+html.tk-embedded:not(.tk-email) #tokiya-page [data-tokiya~="bottom-bar"]{visibility:hidden !important}
 html.tk-embedded.tk-modal-open #tokiya-page [data-tokiya~="bottom-bar"]{visibility:hidden !important}
 html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:calc(var(--tk-vh,800px) * .68)}
 </style>
@@ -2046,15 +2039,6 @@ html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:c
      부모가 tokiya:viewport를 보내오면 그때부터 부모 화면 위치 기준으로 전환한다. */
   var emailMode = /[?&]contact=email(?:&|$)/.test(location.search || '');
   var parentCoop = false;
-  var parentBarConfirmed = false;
-  /* 폴백: 부모 고정 바가 실제로 뜬다는 확인(mobileBar)이 없으면 본문 바를
-     보여준다. 부모 바 생성 실패/옛 스크립트/판정 오류로 둘 다 안 보이는
-     상태를 막는다. 메일 모드는 제외. */
-  if(!emailMode){
-    setTimeout(function(){
-      if(!parentBarConfirmed) document.documentElement.classList.add('tk-child-bar');
-    }, 2500);
-  }
   if(emailMode) document.documentElement.classList.add('tk-email');
 
   var view = {top:0, height:800, layoutHeight:0, frameHeight:0};
@@ -2091,7 +2075,7 @@ html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:c
     var g = pillGeom && pillGeom[links.indexOf(link)];
     pill.style.width = (g ? g.w : link.offsetWidth) + 'px';
     pill.style.transform = 'translate3d(' + (g ? g.x : link.offsetLeft) + 'px,0,0)';
-    /* 모바일 부모 고정 바의 pill도 같은 섹션으로 움직인다 */
+    /* 아트머그 문서에 붙인 하단바의 pill도 같은 섹션으로 움직인다 */
     if(!emailMode) post({type:'tokiya:nav', id:(link.getAttribute('href') || '').slice(1)});
   }
   function refreshCache(){
@@ -2239,11 +2223,6 @@ html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:c
       }
     }else if(d.type === 'tokiya:viewport'){
       parentCoop = true;
-      if(d.mobileBar) parentBarConfirmed = true;
-      /* 부모 고정 바가 있으면 본문 바 숨김(CSS), 없으면 본문 바 표시.
-         둘 중 하나만 보이게 두 클래스를 서로 배타적으로 토글한다. */
-      document.documentElement.classList.toggle('tk-parent-bar', !!d.mobileBar && !emailMode);
-      document.documentElement.classList.toggle('tk-child-bar', !d.mobileBar);
       view.top = +d.top || 0;
       view.height = +d.height || view.height;
       view.layoutHeight = +d.layoutHeight || 0;
