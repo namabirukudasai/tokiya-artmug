@@ -618,7 +618,7 @@
 #tokiya-page [data-tokiya~="pf-more"]:hover{border-color:#ff2e93;color:#ff2e93}
 #tokiya-page [data-tokiya~="pf-thumb"]:focus-visible{outline:2px solid #ff2e93;outline-offset:2px}
 #tokiya-page [data-tokiya~="pf-thumb"][data-tokiya~="playing"]{cursor:default;background:#000}
-#tokiya-page [data-tokiya~="pf-frame"]{position:absolute;inset:0;display:block;width:100%;height:100%;border:0;pointer-events:none} #tokiya-page [data-tokiya~="pf-yt-mask"]{position:absolute;inset:0;z-index:1;overflow:hidden;opacity:0;transition:opacity .45s ease;pointer-events:none;-webkit-mask-image:linear-gradient(to bottom,#000 0,#000 22%,transparent 40%,transparent 66%,#000 84%,#000 100%);mask-image:linear-gradient(to bottom,#000 0,#000 22%,transparent 40%,transparent 66%,#000 84%,#000 100%)} #tokiya-page [data-tokiya~="pf-thumb"][data-tokiya~="pf-mask"] [data-tokiya~="pf-yt-mask"],#tokiya-page [data-tokiya~="pf-thumb"][data-tokiya~="pf-paused"] [data-tokiya~="pf-yt-mask"]{opacity:1} #tokiya-page [data-tokiya~="pf-yt-mask"] img{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;object-fit:contain;object-position:center center;filter:brightness(.9) saturate(.96)} #tokiya-page [data-tokiya~="pf-yt-center"]{position:absolute;left:50%;top:50%;z-index:2;width:64px;height:64px;transform:translate(-50%,-50%);border-radius:50%;background:linear-gradient(90deg,#ff7a59,#ff2e93);color:#fff;display:grid;place-items:center;font-size:18px;box-shadow:0 6px 20px rgba(23,19,33,.45);opacity:0;transition:opacity .18s ease;pointer-events:none} #tokiya-page [data-tokiya~="pf-thumb"][data-tokiya~="pf-paused"] [data-tokiya~="pf-yt-center"]{opacity:1} #tokiya-page [data-tokiya~="pf-yt-ui"]{position:absolute;left:0;right:0;bottom:0;z-index:2;display:flex;align-items:center;justify-content:flex-start;gap:8px;padding:22px 10px 10px;background:linear-gradient(to bottom,rgba(10,7,18,0),rgba(10,7,18,.55));opacity:0;transition:opacity .18s ease;pointer-events:none}
+#tokiya-page [data-tokiya~="pf-frame"]{position:absolute;inset:0;display:block;width:100%;height:100%;border:0;pointer-events:none} #tokiya-page [data-tokiya~="pf-yt-center"]{position:absolute;left:50%;top:50%;z-index:2;width:64px;height:64px;transform:translate(-50%,-50%);border-radius:50%;background:linear-gradient(90deg,#ff7a59,#ff2e93);color:#fff;display:grid;place-items:center;font-size:18px;box-shadow:0 6px 20px rgba(23,19,33,.45);opacity:0;transition:opacity .18s ease;pointer-events:none} #tokiya-page [data-tokiya~="pf-thumb"][data-tokiya~="pf-paused"] [data-tokiya~="pf-yt-center"]{opacity:1} #tokiya-page [data-tokiya~="pf-yt-ui"]{position:absolute;left:0;right:0;bottom:0;z-index:2;display:flex;align-items:center;justify-content:flex-start;gap:8px;padding:22px 10px 10px;background:linear-gradient(to bottom,rgba(10,7,18,0),rgba(10,7,18,.55));opacity:0;transition:opacity .18s ease;pointer-events:none}
 #tokiya-page [data-tokiya~="pf-yt-mute"]{margin-left:auto} #tokiya-page [data-tokiya~="pf-thumb"]:fullscreen{width:100%;height:100%;aspect-ratio:auto;border:0;border-radius:0;background:#000} #tokiya-page [data-tokiya~="pf-thumb"]:fullscreen [data-tokiya~="pf-yt-center"]{width:96px;height:96px;font-size:26px} #tokiya-page [data-tokiya~="pf-thumb"]:fullscreen [data-tokiya~="pf-yt-ui"]{padding:36px 18px 18px} #tokiya-page [data-tokiya~="pf-thumb"]:fullscreen [data-tokiya~="pf-yt-btn"]{width:44px;height:44px;min-height:44px} #tokiya-page [data-tokiya~="pf-thumb"][data-tokiya~="playing"]:hover [data-tokiya~="pf-yt-ui"],#tokiya-page [data-tokiya~="pf-thumb"][data-tokiya~="playing"]:focus-within [data-tokiya~="pf-yt-ui"],#tokiya-page [data-tokiya~="pf-thumb"][data-tokiya~="pf-show"] [data-tokiya~="pf-yt-ui"]{opacity:1}
 #tokiya-page [data-tokiya~="pf-yt-btn"]{display:grid;place-items:center;width:34px;height:34px;min-height:34px;padding:0;border:0;border-radius:50%;background:rgba(23,19,33,.72);color:#fff;cursor:pointer;pointer-events:auto;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 #tokiya-page [data-tokiya~="pf-yt-btn"]:hover{background:rgba(23,19,33,.9)}
@@ -1725,12 +1725,11 @@ function buildStacks(){
       btn=gridEl.querySelector('[data-pf-id="'+id+'"]');
       if(!btn) return;
     }
-    btn.setAttribute('data-tokiya','pf-thumb playing pf-mask');
+    btn.setAttribute('data-tokiya','pf-thumb playing');
     btn.setAttribute('aria-label',name+' 영상 재생 중');
     btn.removeAttribute('role'); btn.removeAttribute('tabindex');
     var origin=window.location.origin&&window.location.origin!=='null'?'&origin='+encodeURIComponent(window.location.origin):'';
     btn.innerHTML='<iframe data-tokiya="pf-frame" src="https://www.youtube.com/embed/'+id+'?autoplay=1&rel=0&playsinline=1&enablejsapi=1&controls=0&fs=0&disablekb=1&iv_load_policy=3'+origin+'" title="'+name+' 유튜브 영상" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="unsafe-url"></iframe>'
-      +'<span data-tokiya="pf-yt-mask" aria-hidden="true"><img src="'+(btn.getAttribute('data-pf-thumb')||('https://i.ytimg.com/vi/'+id+'/maxresdefault.jpg'))+'" alt="" referrerpolicy="no-referrer" onload="if(this.naturalWidth<=120&&!this.dataset.r){this.dataset.r=1;this.src=\'https://i.ytimg.com/vi/'+id+'/mqdefault.jpg\';}" onerror="if(!this.dataset.r){this.dataset.r=1;this.src=\'https://i.ytimg.com/vi/'+id+'/mqdefault.jpg\';}"></span>'
       +'<span data-tokiya="pf-yt-center" aria-hidden="true">&#9654;</span>'
       +'<span data-tokiya="pf-yt-ui"><button type="button" data-tokiya="pf-yt-btn pf-yt-toggle" aria-label="'+name+' 일시정지"></button>'
       +'<button type="button" data-tokiya="pf-yt-btn pf-yt-mute" aria-label="'+name+' 음소거"></button>'
@@ -1761,7 +1760,7 @@ function buildStacks(){
     }
     function togglePlay(){
       if(isPlaying){ ytCmd('pauseVideo'); isPlaying=false; }
-      else{ ytCmd('playVideo'); isPlaying=true; tkAdd(btn,'pf-mask'); }
+      else{ ytCmd('playVideo'); isPlaying=true; }
       setIcons(); flashUi();
     }
     btn._tkToggle=togglePlay;
@@ -1828,14 +1827,14 @@ function buildStacks(){
       var st=(d.info&&typeof d.info.playerState==='number')?d.info.playerState:(d.event==='onStateChange'?d.info:null);
       if(st===1){ playing=true; isPlaying=true; setIcons();
         /* 유튜브 제목/로고 오버레이가 사라진 뒤에야 마스크를 걷는다 */
-        if(!maskTimer) maskTimer=setTimeout(function(){ maskTimer=null; if(isPlaying) tkRemove(btn,'pf-mask'); },4000);
+        if(!maskTimer) maskTimer=setTimeout(function(){ maskTimer=null; },4000);
       }
       else if(st===0){ /* 다른 영상을 틀 때까지 무한재생: 끝나면 처음부터 다시 재생 */
-        isPlaying=true; setIcons(); tkAdd(btn,'pf-mask'); clearTimeout(maskTimer); maskTimer=null;
+        isPlaying=true; setIcons(); clearTimeout(maskTimer); maskTimer=null;
         ytCmd('seekTo',[0,true]); ytCmd('playVideo');
       }
-      else if(st===2){ isPlaying=false; setIcons(); tkAdd(btn,'pf-mask'); clearTimeout(maskTimer); maskTimer=null; }
-      else if(st===3){ tkAdd(btn,'pf-mask'); clearTimeout(maskTimer); maskTimer=null; }
+      else if(st===2){ isPlaying=false; setIcons(); clearTimeout(maskTimer); maskTimer=null; }
+      else if(st===3){ clearTimeout(maskTimer); maskTimer=null; }
     }
     window.addEventListener('message',onYtMsg);
     frame.addEventListener('load',function(){
