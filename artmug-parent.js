@@ -20,9 +20,10 @@
     var f = frame();
     if(!f) return;
     var allow = f.getAttribute('allow') || '';
-    if(/(^|;)\s*autoplay\b/.test(allow) && /(^|;)\s*fullscreen\b/.test(allow) && f.hasAttribute('allowfullscreen')) return;
-    var want=['autoplay','encrypted-media','picture-in-picture','fullscreen'];
+    if(/(^|;)\s*autoplay\b/.test(allow) && /(^|;)\s*fullscreen\s*\*/.test(allow) && f.hasAttribute('allowfullscreen')) return;
+    var want=['autoplay','encrypted-media','picture-in-picture','fullscreen *'];
     var have=allow.split(';').map(function(s){return s.trim();}).filter(Boolean);
+    have=have.filter(function(h){ return h!=='fullscreen'; });
     want.forEach(function(w){ if(have.indexOf(w)<0) have.push(w); });
     f.setAttribute('allow', have.join('; '));
     f.setAttribute('allowfullscreen', '');
@@ -255,6 +256,85 @@
     ticking = true;
     requestAnimationFrame(function(){ ticking = false; grantAutoplay(); refreshFrameCache(); ensureParentBar(); sendViewport(); setParentActive(parentActive); });
   }
+
+  /* 전체화면 오버레이: 본문 iframe 안 요소 전체화면이 부모 페이지 권한
+     정책에 막히면 자식이 여기로 요청한다. 아트머그 문서에서 직접 열어
+     실제 전체화면을 시도하고, 거부돼도 화면 전체를 덮는 오버레이로
+     보여 새 탭으로 빠지지 않게 한다. */
+  var fsOverlay=null, fsOverlayTime=0, fsWasFullscreen=false;
+  function closeFsOverlay(){
+    if(!fsOverlay) return;
+    var ov=fsOverlay; fsOverlay=null;
+    if(ov.parentNode) ov.parentNode.removeChild(ov);
+    document.documentElement.style.overflow='';
+    if(document.fullscreenElement||document.webkitFullscreenElement){
+      if(document.exitFullscreen) document.exitFullscreen();
+      else if(document.webkitExitFullscreen) document.webkitExitFullscreen();
+    }
+    var f=frame();
+    if(f&&f.contentWindow) f.contentWindow.postMessage(
+      {type:'tokiya:fullscreen-closed',time:fsOverlayTime}, ORIGIN);
+  }
+  function openFsOverlay(id,start,muted){
+    closeFsOverlaySilent();
+    fsOverlayTime=start||0; fsWasFullscreen=false;
+    var ov=document.createElement('div');
+    ov.id='tk-fs-overlay';
+    ov.setAttribute('style','position:fixed!important;inset:0!important;'
+      +'width:100%!important;height:100%!important;background:#000!important;'
+      +'z-index:2147483647!important;margin:0!important;padding:0!important;');
+    var vf=document.createElement('iframe');
+    vf.src='https://www.youtube.com/embed/'+id+'?autoplay=1&rel=0&playsinline=1'
+      +'&enablejsapi=1&controls=1&start='+Math.max(0,Math.floor(start||0))
+      +(muted?'&mute=1':'');
+    vf.setAttribute('allow','autoplay; encrypted-media; picture-in-picture; fullscreen *');
+    vf.setAttribute('allowfullscreen','');
+    vf.setAttribute('style','position:absolute!important;inset:0!important;'
+      +'width:100%!important;height:100%!important;border:0!important;');
+    var close=document.createElement('button');
+    close.type='button';
+    close.textContent='\u2715';
+    close.setAttribute('aria-label','전체화면 종료');
+    close.setAttribute('style','position:absolute!important;top:14px!important;'
+      +'right:14px!important;width:44px!important;height:44px!important;'
+      +'border:0!important;border-radius:999px!important;cursor:pointer!important;'
+      +'background:rgba(17,17,17,.72)!important;color:#fff!important;'
+      +'font-size:18px!important;line-height:44px!important;text-align:center!important;'
+      +'z-index:2!important;padding:0!important;');
+    close.addEventListener('click',closeFsOverlay);
+    ov.appendChild(vf); ov.appendChild(close);
+    document.body.appendChild(ov);
+    fsOverlay=ov;
+    document.documentElement.style.overflow='hidden';
+    vf.addEventListener('load',function(){
+      try{ vf.contentWindow.postMessage(JSON.stringify({event:'listening',id:id}),'https://www.youtube.com'); }catch(e){}
+    });
+    var f=frame();
+    if(f&&f.contentWindow) f.contentWindow.postMessage({type:'tokiya:fullscreen-open'}, ORIGIN);
+    try{
+      var pr=ov.requestFullscreen?ov.requestFullscreen():null;
+      if(pr&&pr.catch) pr.catch(function(){ /* 오버레이 자체가 화면 전체를 덮는다 */ });
+    }catch(e){}
+  }
+  function closeFsOverlaySilent(){
+    if(fsOverlay&&fsOverlay.parentNode) fsOverlay.parentNode.removeChild(fsOverlay);
+    fsOverlay=null;
+  }
+  document.addEventListener('fullscreenchange',function(){
+    if(!fsOverlay) return;
+    if(document.fullscreenElement===fsOverlay) fsWasFullscreen=true;
+    else if(fsWasFullscreen&&!document.fullscreenElement) closeFsOverlay();
+  });
+  document.addEventListener('keydown',function(e){
+    if(fsOverlay&&e.key==='Escape') closeFsOverlay();
+  });
+  window.addEventListener('message',function(e){
+    if(e.origin!=='https://www.youtube.com'||!fsOverlay) return;
+    var d=e.data;
+    try{ if(typeof d==='string') d=JSON.parse(d); }catch(err){ return; }
+    if(d&&d.info&&typeof d.info.currentTime==='number') fsOverlayTime=d.info.currentTime;
+  });
+
   window.addEventListener('message', function(e){
     if(e.origin !== ORIGIN) return;
     var d = e.data || {};
@@ -280,6 +360,9 @@
       schedule();
       /* 모달이 열리며 모바일 툴바가 접히면 보이는 높이가 바뀌므로 다시 보낸다 */
       if(d.open){ setTimeout(schedule, 120); setTimeout(schedule, 400); }
+    }else if(d.type === 'tokiya:fullscreen'){
+      if(/^[A-Za-z0-9_-]{6,20}$/.test(d.id||''))
+        openFsOverlay(d.id, +d.start||0, d.muted?1:0);
     }else if(d.type === 'tokiya:open-qna'){
       openQna();
     }else if(d.type === 'tokiya:ready'){
