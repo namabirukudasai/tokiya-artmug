@@ -606,11 +606,11 @@
 #tokiya-page [data-tokiya~="pf-tabs"] button[data-tokiya~="on"]{border-color:#171321;background:#171321;color:#ff8fab}
 #tokiya-page [data-tokiya~="pf-grid"]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;text-align:left}
 #tokiya-page [data-tokiya~="pf-card"]{min-width:0}
-#tokiya-page [data-tokiya~="pf-thumb"]{position:relative;display:block;width:100%;padding:0;text-decoration:none;border:1px solid #eee6f2;border-radius:12px;overflow:hidden;background:linear-gradient(135deg,#241b33,#4a2340 55%,#ff2e93);aspect-ratio:16/9;cursor:pointer}
+#tokiya-page [data-tokiya~="pf-thumb"]{position:relative;display:block;width:100%;height:0;padding:56.25% 0 0;text-decoration:none;border:1px solid #eee6f2;border-radius:12px;overflow:hidden;background:linear-gradient(135deg,#241b33,#4a2340 55%,#ff2e93);aspect-ratio:16/9;cursor:pointer}
 #tokiya-page [data-tokiya~="pf-fallback"]{position:absolute;inset:0;display:grid;place-items:center;padding:16px;color:#fff;font-size:13px;font-weight:800;letter-spacing:.04em;text-align:center}
 #tokiya-page [data-tokiya~="pf-thumb"] img{position:relative;z-index:1}
 #tokiya-page [data-tokiya~="pf-thumb"][data-tokiya~="img-error"] img{display:none}
-#tokiya-page [data-tokiya~="pf-thumb"]{min-height:96px;line-height:0}
+#tokiya-page [data-tokiya~="pf-thumb"]{min-height:0;line-height:0}
 #tokiya-page [data-tokiya~="pf-thumb"] img{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;object-fit:cover;object-position:center center}
 #tokiya-page [data-tokiya~="pf-play"]{z-index:2;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:34px;height:34px;border-radius:50%;background:linear-gradient(90deg,#ff7a59,#ff2e93);color:#fff;display:grid;place-items:center;font-size:12px;box-shadow:0 3px 10px rgba(23,19,33,.35);pointer-events:none}
 #tokiya-page [data-tokiya~="pf-name"]{display:block;margin-top:7px;font-size:12px;font-weight:700;color:#171321;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
@@ -619,7 +619,7 @@
 #tokiya-page [data-tokiya~="pf-thumb"]:focus-visible{outline:2px solid #ff2e93;outline-offset:2px}
 #tokiya-page [data-tokiya~="pf-thumb"][data-tokiya~="playing"]{cursor:default;background:#000}
 #tokiya-page [data-tokiya~="pf-frame"]{position:absolute;inset:0;display:block;width:100%;height:100%;border:0;pointer-events:none} #tokiya-page [data-tokiya~="pf-yt-center"]{position:absolute;left:50%;top:50%;z-index:2;width:64px;height:64px;transform:translate(-50%,-50%);border-radius:50%;background:linear-gradient(90deg,#ff7a59,#ff2e93);color:#fff;display:grid;place-items:center;font-size:18px;box-shadow:0 6px 20px rgba(23,19,33,.45);opacity:0;transition:opacity .18s ease;pointer-events:none} #tokiya-page [data-tokiya~="pf-thumb"][data-tokiya~="pf-paused"] [data-tokiya~="pf-yt-center"]{opacity:1} #tokiya-page [data-tokiya~="pf-yt-ui"]{position:absolute;left:0;right:0;bottom:0;z-index:2;display:flex;align-items:center;justify-content:flex-start;gap:8px;padding:22px 10px 10px;background:linear-gradient(to bottom,rgba(10,7,18,0),rgba(10,7,18,.55));opacity:0;transition:opacity .18s ease;pointer-events:none}
-#tokiya-page [data-tokiya~="pf-yt-mute"]{margin-left:auto} #tokiya-page [data-tokiya~="pf-thumb"]:fullscreen{width:100%;height:100%;aspect-ratio:auto;border:0;border-radius:0;background:#000} #tokiya-page [data-tokiya~="pf-thumb"]:fullscreen [data-tokiya~="pf-yt-center"]{width:96px;height:96px;font-size:26px} #tokiya-page [data-tokiya~="pf-thumb"]:fullscreen [data-tokiya~="pf-yt-ui"]{padding:36px 18px 18px} #tokiya-page [data-tokiya~="pf-thumb"]:fullscreen [data-tokiya~="pf-yt-btn"]{width:44px;height:44px;min-height:44px} #tokiya-page [data-tokiya~="pf-thumb"][data-tokiya~="playing"]:hover [data-tokiya~="pf-yt-ui"],#tokiya-page [data-tokiya~="pf-thumb"][data-tokiya~="playing"]:focus-within [data-tokiya~="pf-yt-ui"],#tokiya-page [data-tokiya~="pf-thumb"][data-tokiya~="pf-show"] [data-tokiya~="pf-yt-ui"]{opacity:1}
+#tokiya-page [data-tokiya~="pf-yt-mute"]{margin-left:auto} #tokiya-page [data-tokiya~="pf-thumb"]:fullscreen{width:100%;height:100%;padding:0;aspect-ratio:auto;border:0;border-radius:0;background:#000} #tokiya-page [data-tokiya~="pf-thumb"]:fullscreen [data-tokiya~="pf-yt-center"]{width:96px;height:96px;font-size:26px} #tokiya-page [data-tokiya~="pf-thumb"]:fullscreen [data-tokiya~="pf-yt-ui"]{padding:36px 18px 18px} #tokiya-page [data-tokiya~="pf-thumb"]:fullscreen [data-tokiya~="pf-yt-btn"]{width:44px;height:44px;min-height:44px} #tokiya-page [data-tokiya~="pf-thumb"][data-tokiya~="playing"]:hover [data-tokiya~="pf-yt-ui"],#tokiya-page [data-tokiya~="pf-thumb"][data-tokiya~="playing"]:focus-within [data-tokiya~="pf-yt-ui"],#tokiya-page [data-tokiya~="pf-thumb"][data-tokiya~="pf-show"] [data-tokiya~="pf-yt-ui"]{opacity:1}
 #tokiya-page [data-tokiya~="pf-yt-btn"]{display:grid;place-items:center;width:34px;height:34px;min-height:34px;padding:0;border:0;border-radius:50%;background:rgba(23,19,33,.72);color:#fff;cursor:pointer;pointer-events:auto;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 #tokiya-page [data-tokiya~="pf-yt-btn"]:hover{background:rgba(23,19,33,.9)}
 #tokiya-page [data-tokiya~="pf-yt-btn"]:focus-visible{outline:2px solid #ff2e93;outline-offset:2px}
@@ -1729,16 +1729,17 @@ function buildStacks(){
     btn.setAttribute('aria-label',name+' 영상 재생 중');
     btn.removeAttribute('role'); btn.removeAttribute('tabindex');
     var origin=window.location.origin&&window.location.origin!=='null'?'&origin='+encodeURIComponent(window.location.origin):'';
-    btn.innerHTML='<iframe data-tokiya="pf-frame" src="https://www.youtube.com/embed/'+id+'?autoplay=1&rel=0&playsinline=1&enablejsapi=1&controls=0&fs=0&disablekb=1&iv_load_policy=3'+origin+'" title="'+name+' 유튜브 영상" allow="autoplay; encrypted-media; picture-in-picture; fullscreen *" allowfullscreen referrerpolicy="unsafe-url"></iframe>'
-      +'<span data-tokiya="pf-yt-center" aria-hidden="true">&#9654;</span>'
-      +'<span data-tokiya="pf-yt-ui"><button type="button" data-tokiya="pf-yt-btn pf-yt-toggle" aria-label="'+name+' 일시정지"></button>'
+    var touchAutoplay=false;
+    try{ touchAutoplay=window.matchMedia('(hover: none)').matches||/iPhone|iPad|iPod|Android/.test(navigator.userAgent||''); }catch(err){}
+    btn.innerHTML='<iframe data-tokiya="pf-frame" style="position:absolute;left:0;top:0;width:100%;height:100%;border:0" src="https://www.youtube.com/embed/'+id+'?autoplay=1'+(touchAutoplay?'&mute=1':'')+'&rel=0&playsinline=1&enablejsapi=1&controls=0&fs=0&disablekb=1&iv_load_policy=3'+origin+'" title="'+name+' 유튜브 영상" allow="autoplay; encrypted-media; picture-in-picture; fullscreen *" allowfullscreen referrerpolicy="unsafe-url"></iframe>'
+            +'<span data-tokiya="pf-yt-ui"><button type="button" data-tokiya="pf-yt-btn pf-yt-toggle" aria-label="'+name+' 일시정지"></button>'
       +'<button type="button" data-tokiya="pf-yt-btn pf-yt-mute" aria-label="'+name+' 음소거"></button>'
       +'<button type="button" data-tokiya="pf-yt-btn pf-yt-fs" aria-label="'+name+' 전체화면"></button></span>';
     /* 누르자마자 바로 재생: 유튜브 플레이어에 재생 명령을 직접 보내고,
        소리 자동재생이 브라우저에 막혀 재생이 안 되면 음소거로라도 바로 재생한다.
        (재생 버튼을 한 번 더 눌러야 하는 상태 방지) */
     var frame=btn.querySelector('iframe');
-    var playing=false, isPlaying=false, isMuted=false, curTime=0, showTimer=null, maskTimer=null;
+    var playing=false, isPlaying=false, isMuted=touchAutoplay, curTime=0, showTimer=null, maskTimer=null;
     var toggleBtn=btn.querySelector('[data-tokiya~="pf-yt-toggle"]');
     var muteBtn=btn.querySelector('[data-tokiya~="pf-yt-mute"]');
     var fsBtn=btn.querySelector('[data-tokiya~="pf-yt-fs"]');
