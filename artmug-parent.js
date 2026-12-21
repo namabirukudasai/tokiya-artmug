@@ -71,15 +71,18 @@
      본문 바를 그대로 쓴다. 메일 버전 홈페이지 임베드는 이 스크립트를
      쓰지 않으므로 부모 바가 뜨지 않는다. */
   function isMobileBar(){
-    if((window.innerWidth || 9999) < 900) return true;
-    /* 아트머그 모바일 페이지가 고정 레이아웃 뷰포트(예: 980px)를 쓰면
-       innerWidth만으로는 모바일 판정이 안 돼 부모 바도 본문 바도 안 보인다.
-       모바일 경로/휴대폰 UA/터치+작은 화면이면 너비와 무관하게 모바일로 본다. */
-    if(/^\/m(\/|$)/.test(location.pathname || '')) return true;
+    /* 부모 바는 휴대폰에서만 띄운다. 너비<900, /m/ 경로, 터치+작은 화면
+       같은 느슨한 조건은 좁은 PC 창, 터치 노트북, PC에서 연 모바일
+       주소에서도 부모 바를 띄워 PC 본문 바와 이중으로 보였다
+       (2026-12-21 대표님 지적). PC에서는 절대 나오지 않게 휴대폰
+       신호만으로 판정한다. 아트머그 모바일 페이지의 레이아웃 뷰포트가
+       넓게(예: 980px) 잡혀도 휴대폰 UA/화면 크기로 잡힌다. */
     var ua = navigator.userAgent || '';
     if(/Android.*Mobile|iPhone|iPod|Windows Phone/i.test(ua)) return true;
+    /* 데스크톱 UA 모드로 연 휴대폰: 터치 + 화면 짧은 쪽 600px 미만.
+       태블릿(짧은 쪽 600px 이상)과 PC는 본문 바만 쓴다. */
     return (navigator.maxTouchPoints || 0) > 0 &&
-      Math.min(screen.width || 9999, screen.height || 9999) < 768;
+      Math.min(screen.width || 9999, screen.height || 9999) < 600;
   }
   var parentBar = null, parentPill = null, parentLinks = [], parentActive = 'schedule';
   var modalOpen = false, lastBarShift = null, lastBarVis = null, lastBarDisplay = null;
@@ -251,12 +254,24 @@
      본문 끝에 닿으면 도킹 이동량만큼 위로 올려 문의 및 답변 영역과
      겹치지 않게 하고, 본문에 닿기 전에는 숨긴다. */
   function updateParentBar(){
+    if(!isMobileBar()){
+      /* PC: 부모 바를 만들지도 않고, 이미 있으면 확실히 숨긴다.
+         본문 바만 보이게 mobileBar 플래그도 false로 간다. */
+      if(parentBar && lastBarDisplay !== 'none'){
+        lastBarDisplay = 'none'; lastBarVis = 'hidden';
+        parentBar.style.setProperty('display', 'none', 'important');
+        parentBar.style.setProperty('visibility', 'hidden', 'important');
+      }
+      return;
+    }
     ensureParentBar();
     if(!parentBar) return;
     if(parentBar.style.position !== 'fixed') applyParentBarStyles();
-    var display = isMobileBar() ? 'grid' : 'none';
-    if(display !== lastBarDisplay){ lastBarDisplay = display; parentBar.style.setProperty('display', display, 'important'); if(display === 'grid') setParentActive(parentActive); }
-    if(display === 'none') return;
+    if(lastBarDisplay !== 'grid'){
+      lastBarDisplay = 'grid';
+      parentBar.style.setProperty('display', 'grid', 'important');
+      setParentActive(parentActive);
+    }
     if(frameDocTop === null) refreshFrameCache();
     var vv = window.visualViewport;
     var vh = (vv && vv.height) || window.innerHeight || document.documentElement.clientHeight;
@@ -430,7 +445,7 @@
     if(/^\/m(\/|$)/.test(path)) return;
     var ua = navigator.userAgent || '';
     var isPhone = /Android.*Mobile|iPhone|iPod|Windows Phone/i.test(ua) ||
-      ((navigator.maxTouchPoints || 0) > 0 && Math.min(screen.width || 9999, screen.height || 9999) < 768);
+      ((navigator.maxTouchPoints || 0) > 0 && Math.min(screen.width || 9999, screen.height || 9999) < 600);
     if(!isPhone) return;
     var key = 'tk-m-redirect:' + path + location.search;
     try{
