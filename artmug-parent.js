@@ -56,7 +56,7 @@
        보내 자식이 모달·하단바를 iframe 경계 안에서 배치하게 한다. */
     var layoutHeight = window.innerHeight || document.documentElement.clientHeight || height;
     var frameHeight = frameHeightCache;
-    var mobileBar = isMobileBar() && !!parentBar && document.contains(parentBar) && lastBarDisplay === 'flex';
+    var mobileBar = isMobileBar() && !!parentBar && document.contains(parentBar) && !!lastBarDisplay && lastBarDisplay !== 'none';
     if(top === lastTop && height === lastHeight && layoutHeight === lastLayout && frameHeight === lastFrame && mobileBar === lastMobile) return;
     lastTop = top; lastHeight = height; lastLayout = layoutHeight; lastFrame = frameHeight; lastMobile = mobileBar;
     f.contentWindow.postMessage({type:'tokiya:viewport', top:top, height:height, layoutHeight:layoutHeight, frameHeight:frameHeight, mobileBar:mobileBar}, ORIGIN);
@@ -88,73 +88,74 @@
      통째로 빠짐) 바가 본문 끝에 배경 없는 세로 텍스트 목록으로 보였다.
      인라인 스타일은 그 환경에서도 적용되므로 스타일 요소에 의존하지 않는다. */
   function setImp(el, prop, val){ el.style.setProperty(prop, val, 'important'); }
-  /* 바 크기는 visualViewport 실측으로 정한다. 아트머그 모바일 페이지의
-     레이아웃 뷰포트가 화면보다 넓게 잡히면 left/right만으로는 바가 화면
-     밖으로 넘치고 마지막 항목이 잘리며 맨 위로 버튼이 두 번째 줄로
-     내려간다(2026-12-21 실기기 확인). 보이는 너비에서 좌우 여백을 뺀
-     값을 너비로 직접 주고, 배율(scale)이 1보다 작으면 그만큼 키워
-     화면상 크기가 일정하게 보이게 한다. 배치는 grid 대신 flex 한 줄
-     nowrap으로 고정해 항목이 절대 다음 줄로 내려가지 않게 한다. */
-  var lastBarGeom = null;
-  function barGeom(){
-    var vv = window.visualViewport;
-    var vw = (vv && vv.width) || window.innerWidth || document.documentElement.clientWidth || 0;
-    var scale = (vv && vv.scale) || 1;
-    var u = scale < 1 ? 1 / scale : 1;
-    return { vw: vw, u: u, left: (vv && vv.offsetLeft) || 0 };
-  }
+  /* 바 크기는 visualViewport 배율로 추정 계산하지 않는다. 아트머그 모바일
+     페이지의 레이아웃 뷰포트가 화면보다 넓게 잡히면(예: 980px) 배율 보정
+     계산이 어긋나 바가 거대해지고 항목이 한쪽에 몰렸다(2026-12-21 실기기).
+     대신 레이아웃 뷰포트 너비에 비례하는 vw 단위로 크기를 정한다:
+     레이아웃이 430px이면 높이 50px, 980px이면 그만큼 비례해 커져
+     화면상 크기가 같아진다. 배치는 flex 항목 분배(flex shorthand가
+     실기기에서 먹지 않아 글자가 다닥다닥 붙었다)에 의존하지 않고
+     본문 바와 같은 grid 열 구성으로 고정한다. */
   function applyParentBarStyles(){
     if(!parentBar) return;
     var b = parentBar;
-    var g = barGeom(), u = g.u;
-    var margin = 12 * u;
-    var barW = g.vw ? Math.min(680 * u, g.vw - margin * 2) : 0;
-    lastBarGeom = g.vw + '/' + u + '/' + g.left;
+    /* 휴대폰(화면 짧은 쪽 600px 미만)만 vw 비례 크기를 쓰고, 태블릿·좁은
+       PC 창처럼 레이아웃 너비가 실제 화면 너비인 환경은 고정 px 크기를
+       쓴다. vw를 그대로 쓰면 그 환경에서 바가 과하게 커진다. */
+    var vwMode = Math.min(screen.width || 9999, screen.height || 9999) < 600;
+    function S(px, vw){ return vwMode ? 'max(' + px + 'px,' + vw + 'vw)' : px + 'px'; }
+    var barH = S(50,'11.6'), linkH = S(40,'9.3'), topW = S(38,'8.8');
+    var pad = S(5,'1.16'), font = vwMode ? 'max(10px,2.55vw)' : '12px';
     setImp(b,'position','fixed');
-    if(barW > 0){
-      setImp(b,'width',barW + 'px');
-      setImp(b,'left',(g.left + (g.vw - barW) / 2) + 'px');
-      setImp(b,'right','auto');
-    }else{
-      setImp(b,'width','auto'); setImp(b,'left','12px'); setImp(b,'right','12px');
-    }
-    setImp(b,'bottom','calc(' + (18 * u) + 'px + max(env(safe-area-inset-bottom,0px),0px))');
-    setImp(b,'background','#111'); setImp(b,'color','#fff');
+    setImp(b,'left',S(12,'2.8')); setImp(b,'right',S(12,'2.8'));
+    setImp(b,'width','auto'); setImp(b,'max-width',vwMode ? 'none' : '680px');
+    setImp(b,'margin-top','0'); setImp(b,'margin-bottom','0');
+    setImp(b,'margin-left',vwMode ? '0' : 'auto'); setImp(b,'margin-right',vwMode ? '0' : 'auto');
+    setImp(b,'bottom','calc(' + S(18,'4.2') + ' + max(env(safe-area-inset-bottom,0px),0px))');
+    setImp(b,'background-color','#111'); setImp(b,'color','#fff');
     b.style.setProperty('-webkit-text-fill-color','#fff','important');
     setImp(b,'opacity','1');
-    setImp(b,'border-radius','999px'); setImp(b,'padding',(5 * u) + 'px');
-    setImp(b,'flex-direction','row'); setImp(b,'flex-wrap','nowrap');
-    setImp(b,'height',(50 * u) + 'px'); setImp(b,'align-items','center');
+    setImp(b,'border-radius','999px');
+    setImp(b,'padding-top',pad); setImp(b,'padding-right',pad);
+    setImp(b,'padding-bottom',pad); setImp(b,'padding-left',pad);
+    /* display는 updateParentBar가 grid/none으로 정한다. 여기서 grid로
+       고정하면 스타일 재적용 때 PC에서도 바가 잠깐 뜬다. */
+    setImp(b,'grid-template-columns','repeat(5,minmax(0,1fr)) ' + topW);
+    setImp(b,'grid-template-rows',linkH);
+    setImp(b,'height',barH); setImp(b,'align-items','center');
     setImp(b,'overflow','hidden'); setImp(b,'white-space','nowrap');
     setImp(b,'text-align','center');
-    var fontPx = (g.vw && g.vw / u <= 360 ? 10 : g.vw && g.vw / u <= 430 ? 11 : 12) * u;
-    setImp(b,'font-size',fontPx + 'px');
+    setImp(b,'font-size',font);
     setImp(b,'font-weight','700'); setImp(b,'letter-spacing','-.04em');
     setImp(b,'font-family','Pretendard,-apple-system,BlinkMacSystemFont,"Malgun Gothic",sans-serif');
-    setImp(b,'max-width','none'); setImp(b,'margin','0');
     setImp(b,'box-shadow','0 6px 14px rgba(23,19,33,.28)');
     setImp(b,'z-index','2147483647'); setImp(b,'box-sizing','border-box');
     parentLinks.forEach(function(a){
       setImp(a,'color','#fff'); setImp(a,'text-decoration','none');
       a.style.setProperty('-webkit-text-fill-color','#fff','important');
-      setImp(a,'opacity','1'); setImp(a,'font-size',fontPx + 'px');
+      setImp(a,'opacity','1'); setImp(a,'font-size',font);
       setImp(a,'font-weight','700'); setImp(a,'letter-spacing','-.04em');
-      setImp(a,'padding','0'); setImp(a,'margin','0'); setImp(a,'border-radius','999px');
+      setImp(a,'padding-top','0'); setImp(a,'padding-right','0');
+      setImp(a,'padding-bottom','0'); setImp(a,'padding-left','0');
+      setImp(a,'margin-top','0'); setImp(a,'margin-right','0');
+      setImp(a,'margin-bottom','0'); setImp(a,'margin-left','0');
+      setImp(a,'border-radius','999px');
       setImp(a,'display','flex'); setImp(a,'align-items','center');
-      setImp(a,'justify-content','center'); setImp(a,'height',(40 * u) + 'px');
-      setImp(a,'min-height',(40 * u) + 'px'); setImp(a,'min-width','0');
-      setImp(a,'flex','1 1 0');
+      setImp(a,'justify-content','center');
+      setImp(a,'height',linkH); setImp(a,'min-height',linkH);
+      setImp(a,'min-width','0'); setImp(a,'width','100%');
       setImp(a,'overflow','hidden'); setImp(a,'line-height','1');
       setImp(a,'position','relative'); setImp(a,'z-index','1');
       setImp(a,'white-space','nowrap'); setImp(a,'box-sizing','border-box');
       a.style.setProperty('-webkit-tap-highlight-color','transparent');
       if(a.hasAttribute('data-tk-top')){
-        setImp(a,'background','rgba(255,255,255,.08)');
-        setImp(a,'flex','0 0 ' + (38 * u) + 'px');
-        setImp(a,'align-self','center'); setImp(a,'min-height',(38 * u) + 'px'); setImp(a,'height',(38 * u) + 'px');
+        setImp(a,'background-color','rgba(255,255,255,.08)');
+        setImp(a,'align-self','center'); setImp(a,'justify-self','center');
+        setImp(a,'width',topW);
+        setImp(a,'min-height',topW); setImp(a,'height',topW);
         var arrow = a.querySelector('span');
         if(arrow){
-          setImp(arrow,'color','#ff8fab'); setImp(arrow,'font-size',(16 * u) + 'px');
+          setImp(arrow,'color','#ff8fab'); setImp(arrow,'font-size',S(16,'3.7'));
           arrow.style.setProperty('-webkit-text-fill-color','#ff8fab','important');
           setImp(arrow,'line-height','1'); setImp(arrow,'font-weight','800');
         }
@@ -162,9 +163,9 @@
     });
     if(parentPill){
       var pill = parentPill;
-      setImp(pill,'position','absolute'); setImp(pill,'top',(5 * u) + 'px'); setImp(pill,'left','0');
-      setImp(pill,'height',(40 * u) + 'px'); setImp(pill,'border-radius','999px');
-      setImp(pill,'background','linear-gradient(90deg,#ff7a59,#ff2e93)');
+      setImp(pill,'position','absolute'); setImp(pill,'top',pad); setImp(pill,'left','0');
+      setImp(pill,'height',linkH); setImp(pill,'border-radius','999px');
+      setImp(pill,'background-image','linear-gradient(90deg,#ff7a59,#ff2e93)');
       setImp(pill,'z-index','0'); setImp(pill,'pointer-events','none');
       var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       pill.style.transition = reduce ? 'none' : 'transform .5s cubic-bezier(.65,0,.25,1.15)';
@@ -252,10 +253,9 @@
   function updateParentBar(){
     ensureParentBar();
     if(!parentBar) return;
-    var g = barGeom();
-    if(parentBar.style.position !== 'fixed' || lastBarGeom !== g.vw + '/' + g.u + '/' + g.left) applyParentBarStyles();
-    var display = isMobileBar() ? 'flex' : 'none';
-    if(display !== lastBarDisplay){ lastBarDisplay = display; parentBar.style.setProperty('display', display, 'important'); if(display === 'flex') setParentActive(parentActive); }
+    if(parentBar.style.position !== 'fixed') applyParentBarStyles();
+    var display = isMobileBar() ? 'grid' : 'none';
+    if(display !== lastBarDisplay){ lastBarDisplay = display; parentBar.style.setProperty('display', display, 'important'); if(display === 'grid') setParentActive(parentActive); }
     if(display === 'none') return;
     if(frameDocTop === null) refreshFrameCache();
     var vv = window.visualViewport;
@@ -338,6 +338,9 @@
     }else if(d.type === 'tokiya:ready'){
       var fb = document.getElementById('tokiya-fallback');
       if(fb) fb.style.display = 'none';
+      /* 새로 불러온 본문이 mobileBar 확인을 놓쳐 본문 바까지 같이
+         띄우지 않게, 중복 전송 방지 캐시를 비워 다시 보낸다. */
+      lastTop = null; lastHeight = null; lastLayout = null; lastFrame = null; lastMobile = null;
       schedule();
     }
   });
