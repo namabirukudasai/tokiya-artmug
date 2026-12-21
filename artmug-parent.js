@@ -262,10 +262,19 @@
      실제 전체화면을 시도하고, 거부돼도 화면 전체를 덮는 오버레이로
      보여 새 탭으로 빠지지 않게 한다. */
   var fsOverlay=null, fsOverlayTime=0, fsWasFullscreen=false;
+  /* 스크립트가 두 번 실행되거나 요청 메시지가 중복 도착하면 오버레이가
+     겹쳐 생길 수 있다. 참조 하나만 지우면 아래 오버레이가 남아 X를
+     두 번 눌러야 했다. 열 때와 닫을 때 DOM에 있는 오버레이를 전부 지운다. */
+  function removeAllFsOverlays(){
+    var list=document.querySelectorAll('#tk-fs-overlay');
+    Array.prototype.forEach.call(list,function(el){
+      if(el.parentNode) el.parentNode.removeChild(el);
+    });
+    fsOverlay=null;
+  }
   function closeFsOverlay(){
-    if(!fsOverlay) return;
-    var ov=fsOverlay; fsOverlay=null;
-    if(ov.parentNode) ov.parentNode.removeChild(ov);
+    if(!fsOverlay&&!document.getElementById('tk-fs-overlay')) return;
+    removeAllFsOverlays();
     document.documentElement.style.overflow='';
     if(document.fullscreenElement||document.webkitFullscreenElement){
       if(document.exitFullscreen) document.exitFullscreen();
@@ -317,8 +326,7 @@
     }catch(e){}
   }
   function closeFsOverlaySilent(){
-    if(fsOverlay&&fsOverlay.parentNode) fsOverlay.parentNode.removeChild(fsOverlay);
-    fsOverlay=null;
+    removeAllFsOverlays();
   }
   document.addEventListener('fullscreenchange',function(){
     if(!fsOverlay) return;
