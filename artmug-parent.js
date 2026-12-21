@@ -79,9 +79,10 @@
     setImp(b,'background','#111'); setImp(b,'color','#fff');
     b.style.setProperty('-webkit-text-fill-color','#fff','important');
     setImp(b,'border-radius','999px'); setImp(b,'padding','6px');
-    setImp(b,'display','grid');
-    setImp(b,'grid-template-columns','repeat(5,minmax(0,1fr)) clamp(38px,11vw,44px)');
-    setImp(b,'grid-template-rows','40px'); setImp(b,'align-items','center');
+    /* grid/flex 인라인이 실기기에서 안 먹어 항목이 밀리고 ↑가 둘째 줄로
+       떨어졌다. float + JS 실측 픽셀 너비로 한 줄을 강제한다. */
+    setImp(b,'display','block');
+    setImp(b,'height','52px');
     setImp(b,'overflow','hidden'); setImp(b,'white-space','nowrap');
     setImp(b,'text-align','center');
     setImp(b,'font-size','clamp(9px,2.6vw,12px)');
@@ -99,18 +100,25 @@
       setImp(a,'padding-bottom','0'); setImp(a,'padding-left','2px');
       setImp(a,'margin','0');
       setImp(a,'border-radius','999px');
-      setImp(a,'display','flex'); setImp(a,'align-items','center');
-      setImp(a,'justify-content','center');
+      setImp(a,'display','block'); setImp(a,'float','left');
+      setImp(a,'text-align','center');
       setImp(a,'height','40px'); setImp(a,'min-height','40px');
       setImp(a,'min-width','0'); setImp(a,'overflow','hidden');
-      setImp(a,'line-height','1'); setImp(a,'position','relative');
+      setImp(a,'line-height','40px'); setImp(a,'position','relative');
+      var innerW = (b.clientWidth || 0) - 12;
+      if(innerW > 100){
+        var topW = 38;
+        var linkW = Math.floor((innerW - topW) / 5);
+        setImp(a,'width', (a.hasAttribute('data-tk-top') ? topW : linkW) + 'px');
+      }
       setImp(a,'z-index','1'); setImp(a,'white-space','nowrap');
       setImp(a,'box-sizing','border-box');
       a.style.setProperty('-webkit-tap-highlight-color','transparent');
       if(a.hasAttribute('data-tk-top')){
-        setImp(a,'background','rgba(255,255,255,.08)');
-        setImp(a,'align-self','center');
-        setImp(a,'min-height','38px'); setImp(a,'height','38px');
+        if(a.getAttribute('data-tk-target') !== parentActive)
+          setImp(a,'background','rgba(255,255,255,.08)');
+        setImp(a,'min-height','40px'); setImp(a,'height','40px');
+        setImp(a,'line-height','40px');
         var arrow = a.querySelector('span');
         if(arrow){
           setImp(arrow,'color','#ff8fab'); setImp(arrow,'font-size','16px');
@@ -120,15 +128,17 @@
       }
     });
     if(parentPill){
-      var pill = parentPill;
-      setImp(pill,'position','absolute'); setImp(pill,'top','6px');
-      setImp(pill,'left','0'); setImp(pill,'height','40px');
-      setImp(pill,'border-radius','999px');
-      setImp(pill,'background','linear-gradient(90deg,#ff7a59,#ff2e93)');
-      setImp(pill,'z-index','0'); setImp(pill,'pointer-events','none');
-      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      pill.style.transition = reduce ? 'none' : 'transform .5s cubic-bezier(.65,0,.25,1.15),width .5s cubic-bezier(.65,0,.25,1.15)';
+      /* pill span이 grid 첫 칸을 차지해 전체가 밀리던 원인이라 아예 숨기고,
+         현재 위치 강조는 활성 링크 배경으로 표시한다. */
+      setImp(parentPill,'display','none');
     }
+    parentLinks.forEach(function(a){
+      if(a.hasAttribute('data-tk-top')) return;
+      if(a.getAttribute('data-tk-target') === parentActive)
+        setImp(a,'background','linear-gradient(90deg,#ff7a59,#ff2e93)');
+      else
+        setImp(a,'background','transparent');
+    });
   }
   function ensureParentBar(){
     if(parentBar && !document.contains(parentBar)){
@@ -175,7 +185,6 @@
     parentLinks = Array.prototype.slice.call(nav.querySelectorAll('a[data-tk-target]'));
     applyParentBarStyles();
     bindParentLinks();
-    parentPill.style.transition = 'none';
     setParentActive(parentActive);
     requestAnimationFrame(function(){ applyParentBarStyles(); setParentActive(parentActive); });
   }
@@ -195,12 +204,7 @@
   }
   function setParentActive(id){
     parentActive = id;
-    if(!parentBar || !parentPill) return;
-    var link = null;
-    parentLinks.forEach(function(a){ if(a.getAttribute('data-tk-target') === id) link = a; });
-    if(!link) return;
-    parentPill.style.width = link.offsetWidth + 'px';
-    parentPill.style.transform = 'translateX(' + link.offsetLeft + 'px)';
+    applyParentBarStyles();
   }
 
   /* 아트머그 문의창 열기: 문의 작성 페이지로 이동한다.
