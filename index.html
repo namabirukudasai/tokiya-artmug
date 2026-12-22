@@ -2089,6 +2089,8 @@ html.tk-embedded.tk-parent-bar #tokiya-page [data-tokiya~="bottom-bar"]{visibili
 html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-imgwrap"] img{max-height:calc(var(--tk-vh,800px) * .68)}
 /* 메일 버전 앵커 이동 시 섹션 제목이 화면 맨 위에 붙지 않게 여백을 둔다 */
 html.tk-embedded.tk-email #tokiya-page [id]{scroll-margin-top:24px}
+/* 앵커 이동용 포커스 대상(섹션 제목)에 포커스 테두리가 보이지 않게 */
+html.tk-embedded.tk-email #tokiya-page [tabindex="-1"]:focus{outline:none}
 </style>
 <script>
 (function(){
@@ -2336,18 +2338,29 @@ html.tk-embedded.tk-email #tokiya-page [id]{scroll-margin-top:24px}
           var dest = Math.max(0, offsetTop(el) - 24);
           if(window.__tkEstSet) window.__tkEstSet(dest);
           try{ history.replaceState(null, '', '#' + id); }catch(err){}
+          /* scrollIntoView만으로는 긴 거리에서 부모 페이지의 부드러운
+             스크롤이 중간(공지사항 구간)에서 끊기는 현상이 실페이지에서
+             반복 확인됐다. 목적지에 포커스를 주면 브라우저가 프레임
+             경계를 넘어 해당 요소를 화면에 보이게 즉시 스크롤하므로
+             이를 함께 쓴다. 재시도는 view.top 조건 없이 무조건 한다:
+             추정 모드에서는 view.top이 목적지로 맞춰져 있어 조건부
+             재시도가 아예 걸리지 않는 구조였다. 이미 도착한 뒤의
+             재점프는 같은 위치라 화면이 튀지 않는다. */
           var jump = function(){
             try{ el.scrollIntoView({behavior:'instant', block:'start'}); }
-            catch(err){ el.scrollIntoView(); }
+            catch(err){ try{ el.scrollIntoView(); }catch(e2){} }
+            try{
+              if(!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
+              el.focus({preventScroll:false});
+            }catch(err){}
+            try{ el.scrollIntoView({behavior:'instant', block:'start'}); }
+            catch(err){}
           };
           jump();
-          [400, 900].forEach(function(ms){
+          [250, 600, 1100, 1800, 2800].forEach(function(ms){
             setTimeout(function(){
               if(parentCoop) return;
-              /* IO가 실제 위치를 알려주는 경우에만 재시도한다.
-                 추정 모드에서는 view.top이 목적지로 맞춰져 있어
-                 이 조건에 걸리지 않는다. */
-              if(Math.abs(view.top - dest) > 160) jump();
+              jump();
             }, ms);
           });
         }else{
