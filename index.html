@@ -2081,7 +2081,7 @@ html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-box"]{max-height:calc(var(
 /* 아트머그 임베드에서는 하단바를 아트머그 문서에 fixed로 직접 붙인
    바 하나만 쓴다(손수 코드 올리던 시절 방식). 본문 안 바는 숨긴다.
    메일 버전은 부모 바가 없으므로 본문 바를 그대로 쓴다. */
-html.tk-embedded:not(.tk-email) #tokiya-page [data-tokiya~="bottom-bar"]{visibility:hidden !important}
+html.tk-embedded #tokiya-page [data-tokiya~="bottom-bar"]{display:none !important}
 html.tk-embedded.tk-modal-open #tokiya-page [data-tokiya~="bottom-bar"]{visibility:hidden !important}
 /* 홈페이지 부모 스크립트(creatorlink-parent.js)가 부모 문서에 fixed 바를
    직접 붙인 경우 본문 안 바는 숨긴다 (바 하나만 보이게) */
