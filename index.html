@@ -2074,7 +2074,7 @@ function buildStacks(){
 /* iframe 임베드 모드: 고정 요소는 부모 화면 위치(postMessage)로 배치한다 */
 html.tk-embedded,html.tk-embedded body{margin:0;padding:0;background:#fdfbff;overflow:hidden}
 /* 메일 버전 임베드: 부모가 화면 위치를 보내주지 않아도 iframe 내부 스크롤로 동작한다 */
-html.tk-embedded.tk-email,html.tk-embedded.tk-email body{overflow:auto}
+html.tk-embedded.tk-email,html.tk-embedded.tk-email body{overflow:auto;scroll-behavior:auto !important}
 html.tk-embedded #tokiya-page [data-tokiya~="bottom-bar"]{position:absolute;top:0;bottom:auto;animation:none !important;will-change:transform;transition:none !important;transform:translate3d(0,0,0);-webkit-backface-visibility:hidden;backface-visibility:hidden}
 html.tk-embedded #tokiya-page [data-tokiya~="pf-modal"]{position:absolute;inset:auto;left:0;right:0}
 html.tk-embedded #tokiya-page [data-tokiya~="pf-modal-box"]{max-height:calc(var(--tk-vh,800px) * .88 - 40px);margin:auto}
@@ -2126,6 +2126,12 @@ html.tk-embedded.tk-email #tokiya-page [tabindex="-1"]:focus{outline:none}
   var links = bar ? Array.prototype.slice.call(bar.querySelectorAll('a[data-nav]')) : [];
   var modal = document.getElementById('pfModal');
   var lockUntil = 0;
+  var navSeq = 0; /* 하단바 단계 이동 취소 토큰 */
+  if(emailMode){
+    /* 사용자가 직접 스크롤하면 진행 중인 단계 이동을 취소한다 */
+    window.addEventListener('wheel', function(){ navSeq++; }, {passive:true});
+    window.addEventListener('touchstart', function(){ navSeq++; }, {passive:true});
+  }
   var spyArmed = false, initialTop = null; /* 기본 활성 작업일정: 실제 스크롤 전까지 스파이 금지 */
   var cachedH = 0, sectionTops = null, checkCard = null, formGrid = null;
   var barH = 56, gridTop = 0, gridH = 0, cardH = 0, lastVh = 0, lastBarTop = null, lastBarVis = null, activeLink = null;
@@ -2322,47 +2328,84 @@ html.tk-embedded.tk-email #tokiya-page [tabindex="-1"]:focus{outline:none}
       if(el){
         if(a.hasAttribute('data-nav')){ spyArmed = true; lockUntil = Date.now() + 1200; movePill(a); }
         if(emailMode && !parentCoop){
-          /* 홈페이지(크리에이터링크)는 부모가 postMessage를 받지 않고
-             iframe 높이가 본문 전체 높이로 고정돼 있어, iframe 내부
-             스크롤로는 화면이 움직이지 않는다. 기본 앵커 이동은 긴
-             거리에서 부모 페이지의 부드러운 스크롤이 중간에 끊겨
-             공지사항 구간에서 멈추는 문제가 실페이지에서 확인됐다
-             (견적확인·문의양식·포트폴리오). 그래서 기본 이동을 막고
-             즉시 이동(instant)으로 부모까지 한 번에 스크롤한다.
-             클릭한 링크에 포커스가 남아 있으면 하단바가 따라 움직일
-             때 브라우저가 포커스 요소를 화면에 유지하려 스크롤을
-             되돌릴 수 있어 포커스도 해제한다. 이동 후 IO로 확인한
-             실제 보이는 위치가 목적지와 멀면 한 번 더 즉시 이동한다. */
+          /* 홈페이지(크리에이터링크) 메일 버전, 부모 스크립트 없음.
+             긴 거리를 한 번에 점프하면(scrollIntoView instant·포커스·
+             기본 앵커 모두) 부모 페이지의 부드러운 스크롤이 중간
+             (공지사항 구간)에서 끊겨 견적확인·문의양식·포트폴리오에
+             닿지 못하는 현상이 실페이지에서 반복 확인됐다. 짧은
+             거리(작업일정·공지사항·맨 위로)는 닿았다. 그래서 목적지
+             까지 약 650px 간격으로 나눠 단계마다 포커스+scrollIntoView
+             로 조금씩 이동한다. 단계마다 거리가 짧아 부드러운 스크롤
+             애니메이션이 다음 단계 전에 끝나고, 포커스 이동은 프레임
+             경계를 넘어 부모 화면을 스크롤한다. 재시도 점프를 짧은
+             간격으로 반복하면 애니메이션이 계속 재시작돼 오히려
+             진행이 막히므로 반복 점프는 하지 않는다. */
           e.preventDefault();
           if(a.blur) a.blur();
           var dest = Math.max(0, offsetTop(el) - 24);
-          if(window.__tkEstSet) window.__tkEstSet(dest);
+          /* 부모 스크립트가 뒤늦게 붙어 있는 경우를 위해 스크롤 요청도
+             함께 보낸다(받는 쪽이 없으면 무시된다). */
+          post({type:'tokiya:scrollTo', top:dest});
           try{ history.replaceState(null, '', '#' + id); }catch(err){}
-          /* scrollIntoView만으로는 긴 거리에서 부모 페이지의 부드러운
-             스크롤이 중간(공지사항 구간)에서 끊기는 현상이 실페이지에서
-             반복 확인됐다. 목적지에 포커스를 주면 브라우저가 프레임
-             경계를 넘어 해당 요소를 화면에 보이게 즉시 스크롤하므로
-             이를 함께 쓴다. 재시도는 view.top 조건 없이 무조건 한다:
-             추정 모드에서는 view.top이 목적지로 맞춰져 있어 조건부
-             재시도가 아예 걸리지 않는 구조였다. 이미 도착한 뒤의
-             재점프는 같은 위치라 화면이 튀지 않는다. */
-          var jump = function(){
-            try{ el.scrollIntoView({behavior:'instant', block:'start'}); }
-            catch(err){ try{ el.scrollIntoView(); }catch(e2){} }
-            try{
-              if(!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
-              el.focus({preventScroll:false});
-            }catch(err){}
-            try{ el.scrollIntoView({behavior:'instant', block:'start'}); }
-            catch(err){}
+          var seq = ++navSeq;
+          var startY = Math.max(0, view.top || window.scrollY || window.pageYOffset || 0);
+          var dist = dest - startY;
+          var stepPx = 650;
+          var steps = Math.max(1, Math.min(24, Math.ceil(Math.abs(dist) / stepPx)));
+          var interval = steps > 1 ? 320 : 0;
+          lockUntil = Date.now() + steps * interval + 1500;
+          /* 단계 지점 표시용 임시 요소. root가 position:relative이고
+             문서 맨 위에 있어 top 값이 문서 좌표와 같다. */
+          var marks = [];
+          if(root && steps > 1){
+            for(var si = 1; si < steps; si++){
+              var mk = document.createElement('div');
+              mk.setAttribute('aria-hidden', 'true');
+              mk.setAttribute('tabindex', '-1');
+              mk.style.cssText = 'position:absolute;left:0;width:2px;height:2px;opacity:0;pointer-events:none;outline:none;top:' +
+                Math.round(startY + dist * si / steps) + 'px';
+              root.appendChild(mk);
+              marks.push(mk);
+            }
+          }
+          var cleanup = function(){
+            marks.forEach(function(m){ if(m.parentNode) m.parentNode.removeChild(m); });
+            marks = [];
           };
-          jump();
-          [250, 600, 1100, 1800, 2800].forEach(function(ms){
-            setTimeout(function(){
-              if(parentCoop) return;
-              jump();
-            }, ms);
-          });
+          var goStep = function(idx){
+            if(seq !== navSeq || parentCoop){ cleanup(); return; }
+            var y = Math.round(startY + dist * idx / steps);
+            var target = idx >= steps ? el : marks[idx - 1];
+            /* iframe 내부가 스크롤되는 환경이면 내부 스크롤도 함께 민다 */
+            try{ window.scrollTo(0, y); }catch(err){}
+            if(target){
+              try{
+                if(!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+                target.focus({preventScroll:false});
+              }catch(err){}
+              try{ target.scrollIntoView({block:'start'}); }catch(err){}
+            }
+            if(window.__tkEstSet) window.__tkEstSet(y);
+            if(idx >= steps){
+              cleanup();
+              /* 도착 확인: IO로 실제 보이는 위치를 알 수 있는데 목적지와
+                 멀면 기본 앵커 이동을 마지막 수단으로 한 번 실행한다. */
+              setTimeout(function(){
+                if(seq !== navSeq || parentCoop) return;
+                var ioKnown = window.__tkIoAlive && window.__tkIoAlive();
+                if(ioKnown && Math.abs((view.top || 0) - dest) > 240){
+                  try{
+                    if(location.hash === '#' + id) history.replaceState(null, '', '#tk-nav');
+                    location.hash = id;
+                  }catch(err){}
+                  if(window.__tkEstSet) window.__tkEstSet(dest);
+                }
+              }, 900);
+              return;
+            }
+            setTimeout(function(){ goStep(idx + 1); }, interval);
+          };
+          goStep(1);
         }else{
           e.preventDefault();
           post({type:'tokiya:scrollTo', top: Math.max(0, offsetTop(el) - 24)});
@@ -2422,6 +2465,7 @@ html.tk-embedded.tk-email #tokiya-page [tabindex="-1"]:focus{outline:none}
     view.layoutHeight = 0;
     view.frameHeight = docHeight();
     var ioAlive = false, estMode = false, estTop = 0, estTick = false;
+    window.__tkIoAlive = function(){ return ioAlive; };
     function estHeight(){
       var sh = (window.screen && (window.screen.availHeight || window.screen.height)) || 0;
       var ih = window.innerHeight || 0;

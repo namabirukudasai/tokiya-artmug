@@ -165,19 +165,22 @@
       sendViewport();
       updateBarVisibility();
     }else if(d.type === 'tokiya:scrollTo' && f){
-      if(frameDocTop === null) refreshFrameCache();
+      /* iframe 위치 캐시가 낡으면 목적지가 어긋나므로 매번 다시 잰다 */
+      refreshFrameCache();
       var y = frameDocTop + (+d.top || 0);
       /* 부드러운 스크롤은 긴 거리에서 중간에 끊겨 목적지에 닿지
          못하는 경우가 확인돼 즉시 이동으로 바꾼다. 이동 후 실제
-         위치가 목적지와 멀면 한 번 더 즉시 이동한다. */
+         위치가 목적지와 멀면 다시 즉시 이동한다. */
       var jumpTo = function(){
         try{ window.scrollTo({top:y, behavior:'instant'}); }
         catch(err){ window.scrollTo(0, y); }
       };
       jumpTo();
-      setTimeout(function(){
-        if(Math.abs((window.scrollY || window.pageYOffset || 0) - y) > 160) jumpTo();
-      }, 500);
+      [300, 800, 1500].forEach(function(ms){
+        setTimeout(function(){
+          if(Math.abs((window.scrollY || window.pageYOffset || 0) - y) > 160) jumpTo();
+        }, ms);
+      });
     }else if(d.type === 'tokiya:nav' && d.id){
       movePill(d.id);
     }else if(d.type === 'tokiya:modal'){
