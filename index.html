@@ -2283,7 +2283,15 @@ html.tk-embedded.tk-email #tokiya-page [tabindex="-1"]:focus{outline:none}
       if(active && active !== activeLink){ activeLink = active; movePill(active); }
     }
   }
-  var ticking = false, placeTicking = false;
+  var ticking = false, placeTicking = false, positionRaf = 0;
+  function schedulePosition(){
+    if(positionRaf) return;
+    positionRaf = requestAnimationFrame(function(){
+      positionRaf = 0;
+      placeBarSnap();
+      placeRest();
+    });
+  }
   function schedule(){
     if(ticking) return;
     ticking = true;
@@ -2314,8 +2322,7 @@ html.tk-embedded.tk-email #tokiya-page [tabindex="-1"]:focus{outline:none}
       view.height = +d.height || view.height;
       view.layoutHeight = +d.layoutHeight || 0;
       view.frameHeight = +d.frameHeight || 0;
-      placeBarSnap();
-      scheduleRest();
+      schedulePosition();
     }
   });
 
@@ -2404,7 +2411,7 @@ html.tk-embedded.tk-email #tokiya-page [tabindex="-1"]:focus{outline:none}
       return Math.max(320, Math.min(h || 800, 1400));
     }
     function clampEst(){
-      var max = Math.max(0, docHeight() - estHeight());
+      var max = Math.max(0, (cachedH || docHeight()) - estHeight());
       estTop = Math.max(0, Math.min(estTop, max));
     }
     function applyEst(){
@@ -2413,9 +2420,8 @@ html.tk-embedded.tk-email #tokiya-page [tabindex="-1"]:focus{outline:none}
       view.top = estTop;
       view.height = estHeight();
       view.layoutHeight = view.height;
-      view.frameHeight = docHeight();
-      placeBarSnap();
-      scheduleRest();
+      view.frameHeight = cachedH || docHeight();
+      schedulePosition();
     }
     function scheduleEst(){
       if(estTick) return;
@@ -2502,9 +2508,8 @@ html.tk-embedded.tk-email #tokiya-page [tabindex="-1"]:focus{outline:none}
         view.top = top;
         view.height = bottom - top;
         view.layoutHeight = view.height;
-        view.frameHeight = docHeight();
-        placeBarSnap();
-        scheduleRest();
+        view.frameHeight = cachedH || docHeight();
+        schedulePosition();
       }
       function buildSegments(){
         var h = docHeight();
