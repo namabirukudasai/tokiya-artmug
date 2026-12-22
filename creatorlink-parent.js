@@ -52,6 +52,7 @@
         'position:relative;z-index:1;white-space:nowrap';
       a.addEventListener('click', function(e){
         e.preventDefault();
+        if(a.blur) a.blur();
         goto(item[0]);
       });
       barLinks[item[0]] = a;
@@ -66,6 +67,7 @@
       'position:relative;z-index:1;background:rgba(255,255,255,.08);align-self:center';
     top.addEventListener('click', function(e){
       e.preventDefault();
+      if(top.blur) top.blur();
       goto('top');
     });
     bar.appendChild(top);
@@ -165,8 +167,17 @@
     }else if(d.type === 'tokiya:scrollTo' && f){
       if(frameDocTop === null) refreshFrameCache();
       var y = frameDocTop + (+d.top || 0);
-      try{ window.scrollTo({top:y, behavior:'smooth'}); }
-      catch(err){ window.scrollTo(0, y); }
+      /* 부드러운 스크롤은 긴 거리에서 중간에 끊겨 목적지에 닿지
+         못하는 경우가 확인돼 즉시 이동으로 바꾼다. 이동 후 실제
+         위치가 목적지와 멀면 한 번 더 즉시 이동한다. */
+      var jumpTo = function(){
+        try{ window.scrollTo({top:y, behavior:'instant'}); }
+        catch(err){ window.scrollTo(0, y); }
+      };
+      jumpTo();
+      setTimeout(function(){
+        if(Math.abs((window.scrollY || window.pageYOffset || 0) - y) > 160) jumpTo();
+      }, 500);
     }else if(d.type === 'tokiya:nav' && d.id){
       movePill(d.id);
     }else if(d.type === 'tokiya:modal'){
