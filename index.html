@@ -2321,6 +2321,7 @@ html.tk-embedded.tk-email #tokiya-page [tabindex="-1"]:focus{outline:none}
 
   /* 앵커 이동은 부모 페이지 스크롤로 */
   document.addEventListener('click', function(e){
+    if(e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     var a = e.target.closest ? e.target.closest('a[href^="#"]') : null;
     if(a){
       var id = a.getAttribute('href').slice(1);
@@ -2328,88 +2329,14 @@ html.tk-embedded.tk-email #tokiya-page [tabindex="-1"]:focus{outline:none}
       if(el){
         if(a.hasAttribute('data-nav')){ spyArmed = true; lockUntil = Date.now() + 1200; movePill(a); }
         if(emailMode && !parentCoop){
-          /* 홈페이지(크리에이터링크) 메일 버전, 부모 스크립트 없음.
-             긴 거리를 한 번에 점프하면(scrollIntoView instant·포커스·
-             기본 앵커 모두) 부모 페이지의 부드러운 스크롤이 중간
-             (공지사항 구간)에서 끊겨 견적확인·문의양식·포트폴리오에
-             닿지 못하는 현상이 실페이지에서 반복 확인됐다. 짧은
-             거리(작업일정·공지사항·맨 위로)는 닿았다. 그래서 목적지
-             까지 약 650px 간격으로 나눠 단계마다 포커스+scrollIntoView
-             로 조금씩 이동한다. 단계마다 거리가 짧아 부드러운 스크롤
-             애니메이션이 다음 단계 전에 끝나고, 포커스 이동은 프레임
-             경계를 넘어 부모 화면을 스크롤한다. 재시도 점프를 짧은
-             간격으로 반복하면 애니메이션이 계속 재시작돼 오히려
-             진행이 막히므로 반복 점프는 하지 않는다. */
-          e.preventDefault();
-          if(a.blur) a.blur();
-          var dest = Math.max(0, offsetTop(el) - 24);
-          /* 부모 스크립트가 뒤늦게 붙어 있는 경우를 위해 스크롤 요청도
-             함께 보낸다(받는 쪽이 없으면 무시된다). */
-          post({type:'tokiya:scrollTo', top:dest});
-          try{ history.replaceState(null, '', '#' + id); }catch(err){}
-          var seq = ++navSeq;
-          var startY = Math.max(0, view.top || window.scrollY || window.pageYOffset || 0);
-          var dist = dest - startY;
-          var stepPx = 650;
-          var steps = Math.max(1, Math.min(24, Math.ceil(Math.abs(dist) / stepPx)));
-          var interval = steps > 1 ? 320 : 0;
-          lockUntil = Date.now() + steps * interval + 1500;
-          /* 단계 지점 표시용 임시 요소. root가 position:relative이고
-             문서 맨 위에 있어 top 값이 문서 좌표와 같다. */
-          var marks = [];
-          if(root && steps > 1){
-            for(var si = 1; si < steps; si++){
-              var mk = document.createElement('div');
-              mk.setAttribute('aria-hidden', 'true');
-              mk.setAttribute('tabindex', '-1');
-              mk.style.cssText = 'position:absolute;left:0;width:2px;height:2px;opacity:0;pointer-events:none;outline:none;top:' +
-                Math.round(startY + dist * si / steps) + 'px';
-              root.appendChild(mk);
-              marks.push(mk);
-            }
-          }
-          var cleanup = function(){
-            marks.forEach(function(m){ if(m.parentNode) m.parentNode.removeChild(m); });
-            marks = [];
-          };
-          var goStep = function(idx){
-            if(seq !== navSeq || parentCoop){ cleanup(); return; }
-            var y = Math.round(startY + dist * idx / steps);
-            var target = idx >= steps ? el : marks[idx - 1];
-            /* iframe 내부가 스크롤되는 환경이면 내부 스크롤도 함께 민다 */
-            try{ window.scrollTo(0, y); }catch(err){}
-            if(target){
-              try{
-                if(!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
-                target.focus({preventScroll:false});
-              }catch(err){}
-              try{ target.scrollIntoView({block:'start'}); }catch(err){}
-            }
-            if(window.__tkEstSet) window.__tkEstSet(y);
-            if(idx >= steps){
-              cleanup();
-              /* 도착 확인: IO로 실제 보이는 위치를 알 수 있는데 목적지와
-                 멀면 기본 앵커 이동을 마지막 수단으로 한 번 실행한다. */
-              setTimeout(function(){
-                if(seq !== navSeq || parentCoop) return;
-                var ioKnown = window.__tkIoAlive && window.__tkIoAlive();
-                if(ioKnown && Math.abs((view.top || 0) - dest) > 240){
-                  try{
-                    if(location.hash === '#' + id) history.replaceState(null, '', '#tk-nav');
-                    location.hash = id;
-                  }catch(err){}
-                  if(window.__tkEstSet) window.__tkEstSet(dest);
-                }
-              }, 900);
-              return;
-            }
-            setTimeout(function(){ goStep(idx + 1); }, interval);
-          };
-          goStep(1);
-        }else{
-          e.preventDefault();
-          post({type:'tokiya:scrollTo', top: Math.max(0, offsetTop(el) - 24)});
+          // Let the browser perform the fragment navigation once. In a
+          // full-height iframe the parent may own the scroll position.
+          // Do not simulate arrival or issue competing scroll/focus calls.
+          lockUntil = Date.now() + 1200;
+          return;
         }
+        e.preventDefault();
+        post({type:'tokiya:scrollTo', top:Math.max(0, offsetTop(el) - 24)});
       }
     }
     setTimeout(schedule, 60);
