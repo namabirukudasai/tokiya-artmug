@@ -1034,7 +1034,7 @@ function renderCal(){
   var today = new Date();
   var html = ['일','월','화','수','목','금','토'].map(function(d, i){ return '<span data-tokiya="dow' + ((i===0 || i===6) ? ' off' : '') + '">' + d + '</span>'; }).join('');
   for(var i=0;i<first;i++) html += '<span data-tokiya="day empty"></span>';
-  var bookedStart = new Date(2026, 11, 1), bookedEnd = new Date(2027, 0, 17);
+  var bookedStart = new Date(2026, 11, 1), bookedEnd = new Date(2027, 0, 31);
   for(var d=1;d<=days;d++){
     var isToday = y===today.getFullYear() && m===today.getMonth() && d===today.getDate();
     var cur = new Date(y, m, d);
